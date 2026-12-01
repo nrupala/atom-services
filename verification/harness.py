@@ -29,11 +29,16 @@ STATE = os.path.expanduser("~/.tools-state/atoms-external-verification.json")
 UA = {"User-Agent": "atoms-external-verification/1.0 (+https://atoms.pipavia.com)"}
 
 def load_key():
+    """Read the harness state file and return (gateway_key, key_prefix, key_last4) for the verification
+    gateway key."""
     with open(STATE) as f:
         st = json.load(f)
     return st["gateway_key"], st["key_prefix"], st["key_last4"]
 
 def http(method, url, key=None, body=None, raw=None):
+    """Perform one HTTP request with a JSON body or raw payload and an optional bearer key, returning
+    (status, response text); HTTP errors return their status and body, and transport errors return -1
+    with a TRANSPORT_ERROR marker so failures are evidence too."""
     data = raw.encode() if raw is not None else (
         json.dumps(body).encode() if body is not None else None)
     headers = {"Content-Type": "application/json", **UA}
@@ -49,12 +54,15 @@ def http(method, url, key=None, body=None, raw=None):
         return -1, f"TRANSPORT_ERROR: {e}"
 
 def jparse(text):
+    """Parse a JSON response body, returning the parsed value, or None when the text is not valid JSON."""
     try:
         return json.loads(text)
     except Exception:
         return None
 
 def mcp_tools_list(atom, key):
+    """Call the atom's MCP tools/list method over JSON-RPC and return (HTTP status, tools), with an empty
+    tool list when the response carries none."""
     status, text = http("POST", f"{BASE}/mcp/{atom}", key,
                         {"jsonrpc": "2.0", "id": 1, "method": "tools/list"})
     body = jparse(text)
@@ -62,11 +70,17 @@ def mcp_tools_list(atom, key):
     return status, tools
 
 def mcp_call(atom, key, tool_name, args):
+    """Call one MCP tool on the atom over JSON-RPC tools/call with the given arguments, returning the raw
+    (status, text) pair from http()."""
     return http("POST", f"{BASE}/mcp/{atom}", key,
                 {"jsonrpc": "2.0", "id": 2, "method": "tools/call",
                  "params": {"name": tool_name, "arguments": args}})
 
 def run_atom(atom, cases_path, out_path):
+    """Execute a case file against the live gateway for one atom: refuse with exit 1 when validate_cases
+    rejects the file; otherwise call each case over REST, repeat full-pass cases to check byte-identical
+    determinism and call them via MCP to check structured parity, and write the evidence JSON with
+    gateway health, the tester key prefix and every case's executions."""
     key, prefix, last4 = load_key()
     with open(cases_path) as f:
         cases_doc = json.load(f)

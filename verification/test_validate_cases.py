@@ -16,12 +16,16 @@ FAILURES = []
 
 
 def check(label, cond, detail=""):
+    """Print PASS or FAIL with the label (plus the detail on failure) and record failed labels in FAILURES
+    for the final summary."""
     print(("PASS " if cond else "FAIL ") + label + (f" — {detail}" if detail and not cond else ""))
     if not cond:
         FAILURES.append(label)
 
 
 def full_manifest():
+    """Return a complete, sound structured-decision-making manifest used as the validator self-test's full-
+    pass input."""
     return {
         "decision": "Adopt the new deployment pipeline",
         "framing": {
@@ -82,6 +86,9 @@ def full_manifest():
 
 
 def good_cases():
+    """Return the four-case file (full-pass, violations, sparse, malformed) for the oracle atom, with the
+    planted decision_named failure in the violations case and exactly one planted type violation in the
+    malformed case."""
     viol = full_manifest()
     viol["framing"]["decision_named"] = False
     mal = full_manifest()
@@ -114,10 +121,16 @@ def good_cases():
 
 
 def rules_hit(report):
+    """Return the sorted set of rule codes (the first token of each rule name) appearing in a validation
+    report's rejections."""
     return sorted({r["rule"].split()[0] for r in report["rejections"]})
 
 
 def main():
+    """Self-test validate_cases: assert the good case file is accepted, that rules R1 to R4 each fire on
+    their planted defect (and that a single nested violation is accepted), that the recorded Wave 6
+    battery passes, and that the harness refuses a rejected case file; print the failures and return 1
+    when any check failed."""
     good = good_cases()
     rep = vc.validate(ATOM, copy.deepcopy(good))
     check("good case file accepted", rep["ok"], json.dumps(rep["rejections"]))

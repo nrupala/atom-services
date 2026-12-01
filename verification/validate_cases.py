@@ -49,6 +49,8 @@ ROOT = os.path.expanduser("~/workspace/atom-services")
 # ---------------------------------------------------------------- atom core
 
 def load_oracle(atom):
+    """Load an atom's single oracle module from services/<atom>/src and return it; raise ValueError when
+    the directory does not hold exactly one Python module."""
     src_dir = os.path.join(ROOT, "services", atom, "src")
     files = [f for f in os.listdir(src_dir)
              if f.endswith(".py") and not f.startswith("__")]
@@ -63,6 +65,8 @@ def load_oracle(atom):
 
 
 def check_register(mod):
+    """Return the atom's check register: the check names produced by evaluating an empty manifest with the
+    oracle module."""
     out = mod.evaluate({})
     return [c["check"] for c in out["checks"]]
 
@@ -124,6 +128,8 @@ def key_paths(obj, prefix=""):
 # ------------------------------------------------------------------- rules
 
 def _spot_checks_ok(sc):
+    """Return True when computed spot checks are structured: a non-empty dict, or a non-empty list of
+    entries each naming a quantity (or a name) and an expected value."""
     if isinstance(sc, dict):
         return len(sc) >= 1
     if isinstance(sc, list):
@@ -135,6 +141,11 @@ def _spot_checks_ok(sc):
 
 
 def validate(atom, cases):
+    """Validate a case file against the atom's oracle: require all four case kinds, then apply R1
+    (violations failing_checks must name real register checks), R2 (computed spot checks must be
+    structured, never prose-only), R3 (the violations input must be a full manifest) and R4 (the
+    malformed input must carry exactly one documented type violation); return the report with ok,
+    rejections and register size."""
     mod = load_oracle(atom)
     register = check_register(mod)
     register_set = set(register)
@@ -145,6 +156,8 @@ def validate(atom, cases):
     rejections = []
 
     def reject(case_id, rule, detail):
+        """Append one rejection record (case id, rule and detail) to the enclosing validate() report's
+        rejections list."""
         rejections.append({"case": case_id, "rule": rule, "detail": detail})
 
     for kind in ("full-pass", "violations", "sparse", "malformed"):
@@ -224,6 +237,9 @@ def validate(atom, cases):
 
 
 def main():
+    """CLI entry point: validate the case file named by --cases against the --atom oracle and print the
+    JSON report; return 0 when the file is accepted, 1 when it is rejected, and 2 when validation itself
+    errors."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--atom", required=True)
     ap.add_argument("--cases", required=True)

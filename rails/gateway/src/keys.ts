@@ -22,6 +22,9 @@ export const KEY_VERSION = "1";
 export const KEY_PREFIX = `atm_${KEY_VERSION}_`;
 const KEY_RE = /^atm_1_[0-9a-f]{64}$/;
 
+/** Normalise an email candidate: trim and lower-case it, then return it only when it is 3 to 254
+ * characters, its local part is 1 to 64 characters, and it matches the address shape; otherwise return
+ * null. */
 export function normalizeEmail(raw: unknown): string | null {
   if (typeof raw !== "string") return null;
   const email = raw.trim().toLowerCase();
@@ -32,6 +35,8 @@ export function normalizeEmail(raw: unknown): string | null {
   return email;
 }
 
+/** Derive a gateway API key: the key prefix followed by the HMAC-SHA256 hex of "<email>|<issuedAt>"
+ * under the master secret. */
 export async function deriveGatewayKey(
   masterSecret: string,
   email: string,
@@ -48,6 +53,7 @@ export async function keyFingerprint(masterSecret: string, key: string): Promise
   return digest.slice(0, 32);
 }
 
+/** Type guard: true when the presented value is a string matching the gateway key format. */
 export function isGatewayKeyShape(presented: unknown): presented is string {
   return typeof presented === "string" && KEY_RE.test(presented);
 }

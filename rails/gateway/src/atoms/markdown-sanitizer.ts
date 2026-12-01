@@ -42,10 +42,12 @@ export interface SanitizationResult {
   summary: string;
 }
 
+/** Type guard mirroring Python dict semantics: true when the value is a non-null, non-array object. */
 function isPyDict(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+/** Return the length of a string in Unicode code points, not UTF-16 code units. */
 function cpLen(s: string): number {
   return [...s].length;
 }

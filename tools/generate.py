@@ -54,6 +54,8 @@ DELIVERABLE_RULES = [
 
 
 def deliverable_type(name):
+    """Return the deliverable-type label for a service name: the label of the first DELIVERABLE_RULES
+    keyword contained in the name, or "DELIVERABLE" when no rule matches."""
     for key, label in DELIVERABLE_RULES:
         if key in name:
             return label
@@ -81,6 +83,8 @@ def skill_frontmatter(binding):
 
 
 def write_if_not_handbuilt(path, content):
+    """Write the content to the path unless the existing file is marked HAND-BUILT, in which case leave it
+    untouched; returns "written" or "skipped-handbuilt"."""
     if os.path.exists(path):
         with open(path, encoding="utf-8") as fh:
             if "HAND-BUILT" in fh.read():
@@ -91,6 +95,9 @@ def write_if_not_handbuilt(path, content):
 
 
 def service_md(item, fm):
+    """Render the SERVICE.md text for a register item: title, deliverable type, what it delivers (with the
+    bound skill's description), the buyer hypothesis, self-use, pricing and status sections, plus the
+    register's named doubt when one is recorded."""
     name = item["service_name"]
     dtype = deliverable_type(name)
     title = item.get("display_name") or name.replace("-", " ").capitalize()
@@ -153,6 +160,9 @@ def service_md(item, fm):
 
 
 def contract_yaml(item, fm):
+    """Build the contract.yaml text for a register item: service identity, tier and status, the skill
+    binding with its R1 rule, key issuance and scope, the rate-limit defaults, pricing state, self-use
+    and the scored qualification tests, serialised as YAML."""
     b = item.get("binding") or {}
     tests = item.get("tests") or {}
     scored = {k: v for k, v in tests.items() if k.startswith("T")}
@@ -214,6 +224,10 @@ def contract_yaml(item, fm):
 
 
 def growth_md(item):
+    """Render the growth.md text for a register item: the seed demand (the item's self-use workflow), the
+    channel by tier (Tier A lists on Conduit and the registry sweep once the endpoint is live; other
+    tiers grow inside packs only), and the growth rule (no marketing spend and no dedicated site until
+    uptake is measured at the 30/60/90-day gates)."""
     tier = item.get("tier")
     if tier == "A":
         channel = (
@@ -243,6 +257,9 @@ def growth_md(item):
 
 
 def retention_md(item):
+    """Render the retention.md text for a register item: the retention cadence for its pricing unit (per-
+    call, per-deliverable, or another metered unit), our own repeat use as the pattern buyers are
+    expected to mirror, and the churn signal with its refine, reprice or retire response."""
     unit = item.get("pricing_unit")
     if unit == "call":
         cadence = (
@@ -276,6 +293,9 @@ def retention_md(item):
 
 
 def maintenance_md(item):
+    """Render the maintenance.md text for a register item: the bound skill with its version and path, the
+    R1 refinement loop (fix in the skill first, re-deploy, regression before the version bumps, stale
+    marking), the scaffolded status, the register's named doubt when present, and the test record."""
     b = item.get("binding") or {}
     doubt = item.get("doubt")
     doubt_line = (
@@ -378,6 +398,9 @@ def listing_stub(item):
 
 
 def public_list(items):
+    """Render PUBLIC-LIST.md from the register items: the totals, the public Tier A and Tier B listings
+    with pricing units, endpoints and bound skills, and the non-public tiers grouped by their exclusion
+    reason with register notes and doubts."""
     lines = [
         "# Public list — generated from registry/register.yaml",
         "",
@@ -419,6 +442,10 @@ def public_list(items):
 
 
 def main():
+    """Generate the service units from the register: write PUBLIC-LIST.md, and for every public-tier item
+    create its services/<name> directory and write SERVICE.md, contract.yaml, growth.md, retention.md,
+    maintenance.md and the listing stub, skipping files marked HAND-BUILT; print the register totals and
+    per-tier counts."""
     with open(REGISTER, encoding="utf-8") as fh:
         data = yaml.safe_load(fh)
     items = data["services"]

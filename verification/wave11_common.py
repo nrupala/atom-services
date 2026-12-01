@@ -22,24 +22,30 @@ def expected_artifact(atom, manifest):
     return mod.evaluate(manifest)
 
 def strip_stamp(artifact):
+    """Return the artifact without its stamp field, so artifacts can be compared on substance; a non-dict
+    input is returned unchanged."""
     if not isinstance(artifact, dict):
         return artifact
     return {k: v for k, v in artifact.items() if k != "stamp"}
 
 def failing_checks(artifact):
+    """Return the sorted names of the artifact's checks whose status is "fail"."""
     return sorted(c["check"] for c in artifact.get("checks", []) if c.get("status") == "fail")
 
 def check_counts(artifact):
+    """Return the (pass, fail, missing) counts over the artifact's checks."""
     cs = artifact.get("checks", [])
     return (sum(1 for c in cs if c.get("status") == "pass"),
             sum(1 for c in cs if c.get("status") == "fail"),
             sum(1 for c in cs if c.get("status") == "missing"))
 
 def load_json(path):
+    """Load and return the JSON document stored at the path."""
     with open(path) as f:
         return json.load(f)
 
 def work(atom):
+    """Return the verification work directory path for an atom (verification/work/<atom>)."""
     return os.path.join(ROOT, "verification", "work", atom)
 
 def verify_atom(atom):

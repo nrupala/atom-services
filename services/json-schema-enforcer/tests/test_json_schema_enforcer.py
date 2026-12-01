@@ -7,10 +7,13 @@ from json_schema_enforcer import evaluate, stamp
 
 
 def run(payload, schema):
+    """Return the result of evaluate({'payload': payload, 'schema': schema})."""
     return evaluate({"payload": payload, "schema": schema})
 
 
 def test_valid_simple_object():
+    """Compute r = run({'name': 'x', 'age': 3}, {'type': 'object', 'properties': {'name': …); assert
+    r['valid'] is True; assert r['violations'] == []."""
     r = run({"name": "x", "age": 3},
             {"type": "object",
              "properties": {"name": {"type": "string"},
@@ -21,6 +24,9 @@ def test_valid_simple_object():
 
 
 def test_type_mismatch_reported_with_path():
+    """Compute r = run({'age': 'three'}, {'type': 'object', 'properties': {'age': {'type':…); assert
+    r['valid'] is False; assert r['violations'][0]['path'] == '/age'; assert r['violations'][0]['rule']
+    == 'type'."""
     r = run({"age": "three"},
             {"type": "object", "properties": {"age": {"type": "integer"}}})
     assert r["valid"] is False
@@ -29,6 +35,8 @@ def test_type_mismatch_reported_with_path():
 
 
 def test_boolean_is_not_a_number():
+    """Compute r = run(True, {'type': 'number'}); assert r['valid'] is False; compute r2 = run(True,
+    {'type': 'boolean'}); assert r2['valid'] is True."""
     r = run(True, {"type": "number"})
     assert r["valid"] is False
     r2 = run(True, {"type": "boolean"})
@@ -36,17 +44,23 @@ def test_boolean_is_not_a_number():
 
 
 def test_integral_float_is_integer():
+    """Assert run(2.0, {'type': 'integer'})['valid'] is True; assert run(2.5, {'type': 'integer'})['valid']
+    is False."""
     assert run(2.0, {"type": "integer"})["valid"] is True
     assert run(2.5, {"type": "integer"})["valid"] is False
 
 
 def test_required_missing():
+    """Compute r = run({}, {'type': 'object', 'required': ['id', 'name']}); set rules to [v['rule'] for v
+    in r['violations']]; assert rules == ['required', 'required']."""
     r = run({}, {"type": "object", "required": ["id", "name"]})
     rules = [v["rule"] for v in r["violations"]]
     assert rules == ["required", "required"]
 
 
 def test_all_violations_collected():
+    """Compute r = run({'a': 'x', 'b': 'y'}, {'type': 'object', 'properties': {'a': {'type…); assert
+    len(r['violations']) == 2."""
     r = run({"a": "x", "b": "y"},
             {"type": "object",
              "properties": {"a": {"type": "integer"},
@@ -55,6 +69,8 @@ def test_all_violations_collected():
 
 
 def test_additional_properties_false():
+    """Compute r = run({'a': 1, 'sneaky': 2}, {'type': 'object', 'properties': {'a': {'typ…); assert
+    r['valid'] is False; assert r['violations'][0]['path'] == '/sneaky'."""
     r = run({"a": 1, "sneaky": 2},
             {"type": "object", "properties": {"a": {"type": "integer"}},
              "additionalProperties": False})
@@ -63,6 +79,9 @@ def test_additional_properties_false():
 
 
 def test_items_and_length_bounds():
+    """Compute r = run([1, 'two', 3], {'type': 'array', 'items': {'type': 'integer'}, 'max…); set paths to
+    {(v['path'], v['rule']) for v in r['violations']}; assert ('/1', 'type') in paths; assert ('',
+    'maxItems') in paths."""
     r = run([1, "two", 3],
             {"type": "array", "items": {"type": "integer"}, "maxItems": 2})
     paths = {(v["path"], v["rule"]) for v in r["violations"]}
@@ -71,6 +90,9 @@ def test_items_and_length_bounds():
 
 
 def test_string_rules():
+    """Compute r = run('ab', {'type': 'string', 'minLength': 3, 'pattern': '^z'}); set rules to {v['rule']
+    for v in r['violations']}; assert rules == {'minLength', 'pattern'}; assert run('zebra', {'pattern':
+    'zeb'})['valid'] is True."""
     r = run("ab", {"type": "string", "minLength": 3, "pattern": "^z"})
     rules = {v["rule"] for v in r["violations"]}
     assert rules == {"minLength", "pattern"}
@@ -78,6 +100,10 @@ def test_string_rules():
 
 
 def test_numeric_rules():
+    """Compute r = run(7, {'minimum': 10, 'multipleOf': 3}); set rules to {v['rule'] for v in
+    r['violations']}; assert rules == {'minimum', 'multipleOf'}; assert run(9, {'multipleOf': 3,
+    'exclusiveMaximum': 10})['valid'] is True; assert run(10, {'exclusiveMaximum': 10})['valid'] is
+    False."""
     r = run(7, {"minimum": 10, "multipleOf": 3})
     rules = {v["rule"] for v in r["violations"]}
     assert rules == {"minimum", "multipleOf"}
@@ -86,6 +112,9 @@ def test_numeric_rules():
 
 
 def test_enum_and_const():
+    """Assert run('red', {'enum': ['red', 'blue']})['valid'] is True; assert run('green', {'enum': ['red',
+    'blue']})['valid'] is False; assert run(1, {'const': True})['valid'] is False; assert run(True,
+    {'const': True})['valid'] is True."""
     assert run("red", {"enum": ["red", "blue"]})["valid"] is True
     assert run("green", {"enum": ["red", "blue"]})["valid"] is False
     assert run(1, {"const": True})["valid"] is False
@@ -93,6 +122,10 @@ def test_enum_and_const():
 
 
 def test_anyof_oneof_not():
+    """Set schema to a dict with keys anyOf; assert run('x', schema)['valid'] is True; assert run(1.5,
+    schema)['valid'] is False; set one to a dict with keys oneOf; assert run(2.5, one)['valid'] is True;
+    assert run(2, one)['valid'] is False; assert run('x', {'not': {'type': 'string'}})['valid'] is
+    False; assert run(3, {'not': {'type': 'string'}})['valid'] is True."""
     schema = {"anyOf": [{"type": "string"}, {"type": "integer"}]}
     assert run("x", schema)["valid"] is True
     assert run(1.5, schema)["valid"] is False
@@ -104,6 +137,9 @@ def test_anyof_oneof_not():
 
 
 def test_ref_resolution():
+    """Set schema to a dict with keys definitions, type, properties; assert run({'count': 3},
+    schema)['valid'] is True; compute r = run({'count': 0}, schema); assert r['valid'] is False; assert
+    r['violations'][0]['path'] == '/count'."""
     schema = {
         "definitions": {"pos": {"type": "integer", "minimum": 1}},
         "type": "object",
@@ -116,12 +152,16 @@ def test_ref_resolution():
 
 
 def test_unresolvable_ref_is_a_violation():
+    """Compute r = run(1, {'$ref': '#/definitions/missing'}); assert r['valid'] is False; assert
+    r['violations'][0]['rule'] == '$ref'."""
     r = run(1, {"$ref": "#/definitions/missing"})
     assert r["valid"] is False
     assert r["violations"][0]["rule"] == "$ref"
 
 
 def test_unsupported_keywords_named():
+    """Compute r = run({'a': 1}, {'type': 'object', 'propertyNames': {'maxLength': 3}, 'co…); assert
+    'propertyNames' in r['unsupported_keywords']; assert 'contains' in r['unsupported_keywords']."""
     r = run({"a": 1},
             {"type": "object", "propertyNames": {"maxLength": 3},
              "contains": {"type": "integer"}})
@@ -130,6 +170,8 @@ def test_unsupported_keywords_named():
 
 
 def test_annotations_ignored():
+    """Compute r = run('x', {'type': 'string', 'title': 'T', 'description': 'D', 'default'…); assert
+    r['valid'] is True; assert r['unsupported_keywords'] == []."""
     r = run("x", {"type": "string", "title": "T", "description": "D",
                   "default": "y", "examples": ["z"]})
     assert r["valid"] is True
@@ -137,6 +179,8 @@ def test_annotations_ignored():
 
 
 def test_nested_path_reporting():
+    """Set schema to a dict with keys type, properties; compute r = run({'a': {'b': ['ok', 5]}}, schema);
+    assert r['violations'][0]['path'] == '/a/b/1'."""
     schema = {"type": "object",
               "properties": {"a": {"type": "object",
                                    "properties": {
@@ -147,6 +191,8 @@ def test_nested_path_reporting():
 
 
 def test_missing_envelope_fields_raise():
+    """For each bad in ({'schema': {}}, {'payload': 1}): try: call evaluate(bad); on ValueError: do nothing
+    (empty body)."""
     for bad in ({"schema": {}}, {"payload": 1}):
         try:
             evaluate(bad)
@@ -157,6 +203,7 @@ def test_missing_envelope_fields_raise():
 
 
 def test_deterministic():
+    """Set payload to a dict with keys payload, schema; assert evaluate(payload) == evaluate(payload)."""
     payload = {"payload": {"x": "no"},
                "schema": {"type": "object",
                           "properties": {"x": {"type": "integer"}},
@@ -165,6 +212,8 @@ def test_deterministic():
 
 
 def test_stamp_renders():
+    """Compute s = stamp(run({'a': 'x'}, {'properties': {'a': {'type': 'integer'}}})); assert
+    s.startswith('JSON SCHEMA ENFORCER'); assert '/a' in s."""
     s = stamp(run({"a": "x"}, {"properties": {"a": {"type": "integer"}}}))
     assert s.startswith("JSON SCHEMA ENFORCER")
     assert "/a" in s

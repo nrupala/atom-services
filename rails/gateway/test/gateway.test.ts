@@ -48,6 +48,8 @@ const READY = {
   tests: { passing: true },
 };
 
+/** Return the test gateway environment (test master secret, test Resend key, Stripe test mode and the
+ * public base URL) merged with any extra fields (test helper). */
 function env(extra: Record<string, unknown> = {}): Env {
   return {
     ATOMS_MASTER_SECRET: MASTER,

@@ -55,6 +55,8 @@ const GUARD_NO_SERVICE_RECORD = new Set(["electrical-machines-expert-advice"]);
 
 const NEG = /\b(does not|do not|did not|never|no [a-z]+|not |cannot|refuses? to|without)\b/i;
 
+/** Strip inline markdown from a string: remove bold, italic and code-span markers, collapse runs of
+ * whitespace to single spaces, and trim. */
 function stripMd(s) {
   return s
     .replace(/\*\*([^*]+)\*\*/g, "$1")

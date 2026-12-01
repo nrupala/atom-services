@@ -45,6 +45,9 @@ MANIFEST_SPEC = {
 
 
 def _validate_value(value, spec, path):
+    """Validate one manifest value against its MANIFEST_SPEC entry: a type name ("string", "boolean" or
+    "number"), a one-element list spec applied to each element, or a nested field-spec dict applied via
+    _validate_fields. Raises ValueError naming the dotted path when the value's type does not match."""
     if spec == "string":
         if not isinstance(value, str):
             raise ValueError(f"{path} must be a string")
@@ -66,6 +69,8 @@ def _validate_value(value, spec, path):
 
 
 def _validate_fields(obj, spec, prefix):
+    """Validate every field of obj that is present against the spec dict, building dotted paths from
+    prefix; absent fields are skipped, since absence is missing evidence rather than a type error."""
     for field, fspec in spec.items():
         if field not in obj:
             continue
@@ -74,6 +79,8 @@ def _validate_fields(obj, spec, prefix):
 
 
 def _validate_manifest(manifest):
+    """Validate the manifest's declared fields against MANIFEST_SPEC, raising ValueError on the first field
+    whose type does not match its spec."""
     _validate_fields(manifest, MANIFEST_SPEC, "")
 
 
@@ -89,6 +96,9 @@ _SEGMENT_RE = re.compile(
 
 
 def _estimate_hundredths(text, family):
+    """Estimate the token count of the text for a model family, in hundredths of a token: scan the text in
+    segments (CJK characters, words, numbers, punctuation, whitespace and other) and accumulate each
+    segment's weighted cost; return (total_hundredths, word_count)."""
     total = 0
     words = 0
     for m in _SEGMENT_RE.finditer(text):
@@ -183,6 +193,8 @@ def stamp(result):
 
 
 def main(argv):
+    """CLI entry point: load the payload JSON file named in argv, print the result as JSON followed by the
+    stamp line, and return 0 (2 on a usage error)."""
     if len(argv) != 2:
         print("usage: token_estimator.py <payload.json>", file=sys.stderr)
         return 2

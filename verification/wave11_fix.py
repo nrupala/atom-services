@@ -84,6 +84,8 @@ SPARSE_INPUTS = {
 }
 
 def set_path(obj, path, value):
+    """Set a value inside a nested structure in place, walking a path string that mixes dotted keys and
+    [index] segments (numeric segments become list indices)."""
     parts = path.replace("]", "").split("[")
     keys = []
     for p in parts:
@@ -116,6 +118,10 @@ def spot_checks(atom, oracle_out):
     return {k: v for k, v in oracle_out.items() if k not in skip}
 
 def main(atom):
+    """Repair one atom's raw Gemini-designed cases into a valid case file: validate the raw file, assert
+    the full-pass input is genuinely valid against the oracle, plant the designed violation mutations
+    and assert exactly the designed checks fail with none missing, assemble the four cases with computed
+    spot checks, write cases.json, and print the raw versus final validation summary."""
     w = W.work(atom)
     raw = W.load_json(os.path.join(w, "cases-raw-gemini.json"))
     raw_report = validate_cases.validate(atom, raw)
@@ -166,6 +172,8 @@ def main(atom):
                       "final_rejections": report["rejections"]}, indent=2))
 
 def _by_rule(rejs):
+    """Count a validation report's rejections by rule code (the first token of each rule name), returning a
+    dict of rule to count."""
     out = {}
     for r in rejs:
         key = r["rule"].split(" ")[0]

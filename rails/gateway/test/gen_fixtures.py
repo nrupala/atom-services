@@ -42,30 +42,40 @@ READY = {
 
 
 def _missing_rollback():
+    """Return a deep copy of the READY manifest with rollback_plan.present set to False, as a named gateway
+    test fixture."""
     m = copy.deepcopy(READY)
     m["rollback_plan"]["present"] = False
     return m
 
 
 def _absent_health_check():
+    """Return a deep copy of the READY manifest with the health_check section removed, as a named gateway
+    test fixture."""
     m = copy.deepcopy(READY)
     del m["health_check"]
     return m
 
 
 def _bad_semver():
+    """Return a deep copy of the READY manifest with version set to "1.2", which is not a complete semver
+    value, as a named gateway test fixture."""
     m = copy.deepcopy(READY)
     m["version"] = "1.2"
     return m
 
 
 def _moved_tag():
+    """Return a deep copy of the READY manifest with tag.moved set to True, as a named gateway test
+    fixture."""
     m = copy.deepcopy(READY)
     m["tag"]["moved"] = True
     return m
 
 
 def _breaking_without_migration():
+    """Return a deep copy of the READY manifest declaring a breaking change ("config format changed") with
+    an empty migration_steps list, as a named gateway test fixture."""
     m = copy.deepcopy(READY)
     m["release_notes"]["breaking_changes"] = ["config format changed"]
     m["release_notes"]["migration_steps"] = []
@@ -73,6 +83,8 @@ def _breaking_without_migration():
 
 
 def _breaking_with_migration():
+    """Return a deep copy of the READY manifest declaring a breaking change ("config format changed")
+    together with migration_steps ["run migrate-config"], as a named gateway test fixture."""
     m = copy.deepcopy(READY)
     m["release_notes"]["breaking_changes"] = ["config format changed"]
     m["release_notes"]["migration_steps"] = ["run migrate-config"]
@@ -80,6 +92,8 @@ def _breaking_with_migration():
 
 
 def _window_6():
+    """Return a deep copy of the READY manifest with health_check.window_hours set to 6, as a named gateway
+    test fixture."""
     m = copy.deepcopy(READY)
     m["health_check"]["window_hours"] = 6
     return m
@@ -99,6 +113,8 @@ FIXTURES = [
 
 
 def main():
+    """Write every FIXTURES manifest into the fixtures directory as <name>.json, each file holding the
+    manifest plus the expected verdict produced by evaluate(); returns 0."""
     out_dir = os.path.join(HERE, "fixtures")
     os.makedirs(out_dir, exist_ok=True)
     for name, manifest in FIXTURES:

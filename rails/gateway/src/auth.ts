@@ -42,10 +42,15 @@ export interface GatewayEnv {
   PUBLIC_BASE_URL?: string;
 }
 
+/** Write one structured log line to stdout: a JSON object with an ISO timestamp, the level, service
+ * "atoms-gateway", and the given fields. */
 export function log(level: "info" | "warn" | "error", fields: Record<string, unknown>): void {
   console.log(JSON.stringify({ ts: new Date().toISOString(), level, service: "atoms-gateway", ...fields }));
 }
 
+/** Send the sign-in magic-link email through the Resend API and return true when Resend answers with a
+ * 2xx status; return false on any transport failure. The message states the link works once and must be
+ * opened within 15 minutes. */
 export async function sendMagicLinkEmail(
   apiKey: string,
   to: string,

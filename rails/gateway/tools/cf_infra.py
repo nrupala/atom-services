@@ -29,6 +29,9 @@ CREDENTIAL = "custom.cloudflare"
 
 
 def api(method: str, path: str, payload=None, raw_text: bool = False):
+    """Call the Cloudflare API with the given method and path, JSON-encoding the payload unless raw_text is
+    set, with the vault credential attached via the surrogate for api.cloudflare.com. Returns the parsed
+    JSON response; on an HTTP error, exits with the status, method, path and response body."""
     data = None
     headers = {"Content-Type": "application/json"}
     if payload is not None:
@@ -44,6 +47,8 @@ def api(method: str, path: str, payload=None, raw_text: bool = False):
 
 
 def d1_create() -> None:
+    """Print the uuid and name of the existing atoms-state D1 database if one is found; otherwise create
+    the database and print its uuid and name with existing set to False."""
     listed = api("GET", f"/accounts/{ACCOUNT}/d1/database?name=atoms-state")
     for db in listed.get("result", []):
         if db.get("name") == "atoms-state":
@@ -55,11 +60,15 @@ def d1_create() -> None:
 
 
 def d1_query(uuid: str, sql: str) -> None:
+    """Run the given SQL against the D1 database identified by uuid through the Cloudflare API and print
+    the JSON response, truncated to 2000 characters."""
     out = api("POST", f"/accounts/{ACCOUNT}/d1/database/{uuid}/query", {"sql": sql})
     print(json.dumps(out)[:2000])
 
 
 def put_secret(script: str, name: str) -> None:
+    """Read a secret value from stdin and store it as a secret_text binding with the given name on the
+    named Worker script via the Cloudflare API; exits when stdin carries no value."""
     value = sys.stdin.read()
     if not value:
         raise SystemExit("no secret value on stdin")
@@ -72,6 +81,8 @@ def put_secret(script: str, name: str) -> None:
 
 
 def attach_domain(script: str, hostname: str) -> None:
+    """Attach the given hostname to the named Worker script in the production environment through the
+    Cloudflare workers/domains API and print the response."""
     out = api(
         "POST",
         f"/accounts/{ACCOUNT}/workers/domains",

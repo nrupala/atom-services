@@ -36,6 +36,7 @@ MALFORMED_INPUT = {"negotiation": "Malformed", "batna_and_reservation": "not_an_
 
 
 def set_path(obj, path, value):
+    """Set the value at the location given by a list of keys: walk all but the last key, then assign the value at the final key."""
     cur = obj
     for k in path[:-1]:
         cur = cur[k]
@@ -43,12 +44,14 @@ def set_path(obj, path, value):
 
 
 def spot_checks(oracle_out):
+    """Return the structured computed spot checks from an oracle output: every computed field, excluding the envelope/identity fields (service, atom_version, verdict, sections, checks, summary, stamp and the identity field)."""
     skip = {"service", "atom_version", "verdict", "sections", "checks",
             "summary", "stamp", IDENTITY}
     return {k: v for k, v in oracle_out.items() if k not in skip}
 
 
 def main():
+    """Driver: load this atom's raw Gemini-designed cases, validate them and write the raw validation report, rebuild the corrected case set (genuine full-pass, planted-violations, sparse and malformed cases), then write cases.json and corrections.json recording every design-time correction."""
     with open(os.path.join(W, "cases-raw-gemini.json")) as f:
         raw = json.load(f)
     raw_report = validate_cases.validate(ATOM, raw)

@@ -26,6 +26,8 @@ def namespace_for(service_name):
 
 
 def derive_key(master_secret, email, service_name, issued_at):
+    """Derive a gateway API key: HMAC-SHA256, under the master secret, over the normalised email, service
+    name and issued-at timestamp, formatted with the key version and the service namespace."""
     ns = namespace_for(service_name)
     msg = f"{email.strip().lower()}|{service_name}|{issued_at}".encode()
     digest = hmac.new(master_secret.encode(), msg, hashlib.sha256).hexdigest()
@@ -38,6 +40,8 @@ def fingerprint(key):
 
 
 def verify(key, master_secret, email, service_name, issued_at, revoked=False):
+    """Return True when the key is not revoked and matches, in constant time, the key derived from the
+    master secret with the same email, service name and issued-at values."""
     if revoked:
         return False
     expected = derive_key(master_secret, email, service_name, issued_at)

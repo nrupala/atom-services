@@ -8,6 +8,8 @@ import { evaluate, stamp } from "../src/atoms/tested-authorization-policy-pack.j
 import { FieldTypeError } from "../src/atoms/validate.js";
 
 // The READY manifest, copied from the Python VerdictTests oracle.
+/** Return one test-record fixture per kind (positive, negative, edge) for the given policy id (test
+ * fixture builder). */
 function testsFor(pid: string) {
   return ["positive", "negative", "edge"].map((kind) => ({ policy_id: pid, kind }));
 }
@@ -47,6 +49,7 @@ const READY: Record<string, unknown> = {
                  bypass_paths_present: false },
 };
 
+/** Deep-copy a JSON-safe value via a JSON round-trip (test helper). */
 function clone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
 }
@@ -230,6 +233,8 @@ test("test_non_object_manifest_rejected", () => {
 // field present with the wrong JSON type raises FieldTypeError
 // naming the field — never a verdict over garbage.
 
+/** Build an assert.throws validator that accepts only a FieldTypeError whose field equals the given
+ * field name (test helper). */
 function fieldError(field: string) {
   return (err: unknown) =>
     err instanceof FieldTypeError && err.field === field;

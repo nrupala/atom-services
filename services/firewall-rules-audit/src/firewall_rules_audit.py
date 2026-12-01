@@ -102,6 +102,9 @@ MANIFEST_SPEC = {
 
 
 def _validate_value(value, spec, path):
+    """Validate one manifest value against its MANIFEST_SPEC entry: a type name ("string", "boolean" or
+    "number"), a one-element list spec applied to each element, or a nested field-spec dict applied via
+    _validate_fields. Raises ValueError naming the dotted path when the value's type does not match."""
     if spec == "string":
         if not isinstance(value, str):
             raise ValueError(f"{path} must be a string")
@@ -123,6 +126,8 @@ def _validate_value(value, spec, path):
 
 
 def _validate_fields(obj, spec, prefix):
+    """Validate every field of obj that is present against the spec dict, building dotted paths from
+    prefix; absent fields are skipped, since absence is missing evidence rather than a type error."""
     for field, fspec in spec.items():
         if field not in obj:
             continue
@@ -131,10 +136,14 @@ def _validate_fields(obj, spec, prefix):
 
 
 def _validate_manifest(manifest):
+    """Validate the manifest's declared fields against MANIFEST_SPEC, raising ValueError on the first field
+    whose type does not match its spec."""
     _validate_fields(manifest, MANIFEST_SPEC, "")
 
 
 def _get(manifest, *path):
+    """Walk the manifest along the given key path, returning (value, True) when every key is found, or
+    (None, False) as soon as a key is absent or a non-dict value is met."""
     cur = manifest
     for key in path:
         if not isinstance(cur, dict) or key not in cur:
@@ -144,6 +153,8 @@ def _get(manifest, *path):
 
 
 def _check(results, section, name, present, ok, evidence):
+    """Append one check record to results: the status is "missing" when present is False, otherwise "pass"
+    or "fail" according to ok; the record carries the section, check name and evidence text."""
     if not present:
         status = "missing"
     else:
@@ -155,28 +166,37 @@ def _check(results, section, name, present, ok, evidence):
 
 
 def _is_int(value):
+    """Return True when the value is an int but not a bool."""
     return isinstance(value, int) and not isinstance(value, bool)
 
 
 def _norm(value):
+    """Normalise a value for comparison: the stripped, lower-cased string when the value is a string,
+    otherwise an empty string."""
     return value.strip().lower() if isinstance(value, str) else ""
 
 
 def _is_any(value):
+    """Return True when the normalised value is one of the ANY_VALUES wildcard spellings."""
     return _norm(value) in ANY_VALUES
 
 
 def _nonempty_str(value):
+    """Return True when the value is a string with at least one non-whitespace character."""
     return isinstance(value, str) and len(value.strip()) > 0
 
 
 def _rule_id(rule, index):
+    """Return the rule's id when it is a non-empty string, otherwise the positional fallback
+    "rule[<index>]"."""
     if isinstance(rule, dict) and _nonempty_str(rule.get("id")):
         return rule["id"]
     return f"rule[{index}]"
 
 
 def _port_range(rule):
+    """Return the rule's (port_start, port_end) when both are integers, otherwise the full port range (0,
+    65535)."""
     if not isinstance(rule, dict):
         return 0, 65535
     start, end = rule.get("port_start"), rule.get("port_end")
@@ -214,6 +234,9 @@ def _parse_ipv4(value):
 
 
 def _covers_addr(earlier, later):
+    """Return True when the earlier rule's address covers the later one's: a wildcard covers everything,
+    equal normalised strings cover, and an IPv4 prefix covers when it is no longer than the later prefix
+    and the network bits match."""
     if _is_any(earlier):
         return True
     if isinstance(earlier, str) and isinstance(later, str) \
@@ -234,6 +257,8 @@ def _covers_addr(earlier, later):
 
 
 def _covers_proto(earlier, later):
+    """Return True when the earlier rule's protocol covers the later one's: a wildcard protocol (any, all
+    or *) covers everything, otherwise the normalised protocol strings must be equal."""
     e = _norm(earlier) if isinstance(earlier, str) else "any"
     if not e:
         e = "any"
@@ -268,6 +293,7 @@ def evaluate(manifest):
     rule_list = rules if isinstance(rules, list) else []
 
     def _field(rule, key):
+        """Return the rule's value for the key when the rule is a dict, otherwise None."""
         return rule.get(key) if isinstance(rule, dict) else None
 
     # ---- Section 1: baseline (default deny, both directions) ----
@@ -529,6 +555,9 @@ def stamp(verdict):
 
 
 def main(argv):
+    """CLI entry point: load the manifest JSON file named in argv, print the result as JSON followed by the
+    stamp line, and return 0 only when the result carries this service's passing verdict or status (1
+    otherwise, 2 on a usage error)."""
     if len(argv) != 2:
         print("usage: firewall_rules_audit.py <manifest.json>",
               file=sys.stderr)

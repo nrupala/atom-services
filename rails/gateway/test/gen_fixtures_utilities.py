@@ -129,6 +129,9 @@ MODULES = {
 
 
 def main():
+    """Generate gateway fixtures for every atom in CASES: import the atom module from its
+    services/<atom>/src directory, evaluate each case manifest, and write <atom>--<name>.json files
+    holding name, manifest and expected verdict."""
     os.makedirs(FIXTURES, exist_ok=True)
     for atom, cases in CASES.items():
         src = os.path.join(ATOM_ROOT, "services", atom, "src")

@@ -41,6 +41,8 @@ const LIST_FIELDS = [
   "transactions",
 ] as const;
 
+/** Validate the manifest against MANIFEST_SPEC, then throw FieldTypeError when any declared LIST_FIELDS
+ * field is present but not an array. */
 function validateReconciledManifest(
   manifest: Record<string, unknown>,
 ): void {
@@ -63,10 +65,13 @@ const IRR_LO = -0.999999;
 const IRR_HI_STEPS = 20;
 const IRR_BISECTION_STEPS = 200;
 
+/** Type guard mirroring Python dict semantics: true when the value is a non-null, non-array object. */
 function isPyDict(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+/** Walk the object along the given key path, returning [value, true] when every key exists, or [null,
+ * false] as soon as a key is absent or a non-object is met; mirrors the Python cores' _get helper. */
 function getPath(
   obj: unknown,
   ...path: string[]

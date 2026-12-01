@@ -21,7 +21,9 @@ const FULL: Record<string, unknown> = {
   privacy: { stored_privately: true, access_limited: true, contact_handling_rules_complied: true, third_party_personal_data_included: true, lawful_basis_established: true },
 };
 
+/** Deep-copy a JSON-safe value via a JSON round-trip (test helper). */
 function clone<T>(value: T): T { return JSON.parse(JSON.stringify(value)) as T; }
+/** Return a deep copy of the FULL manifest fixture (test helper). */
 function sound(): any { return clone(FULL); }
 
 
@@ -276,6 +278,8 @@ test("test_non_object_manifest_rejected", () => {
 // ---- F1 regression: malformed field types — the Python
 // MalformedTypeTests, ported.
 
+/** Build an assert.throws validator that accepts only a FieldTypeError whose field equals the given
+ * field name (test helper). */
 function fieldError(field: string) {
   return (err: unknown) =>
     err instanceof FieldTypeError && err.field === field;

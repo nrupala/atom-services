@@ -26,6 +26,9 @@ SCRIPT = "atoms-gateway"
 
 
 def main() -> None:
+    """Create a sending-access Resend API key named atoms-gateway, place it as the gateway Worker's
+    RESEND_API_KEY secret via cf_infra.py, and print the key id and name (never the token); exits on any
+    failure."""
     req = urllib.request.Request(
         "https://api.resend.com/api-keys",
         data=json.dumps({"name": "atoms-gateway", "permission": "sending_access"}).encode(),

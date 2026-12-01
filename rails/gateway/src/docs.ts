@@ -16,10 +16,12 @@
 
 import { DOCS } from "./docs.generated.js";
 
+/** Escape a string for HTML text and attribute contexts: &, <, > and double quotes become their HTML entities. */
 function esc(s: string): string {
   return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
+/** Render the inline CommonMark of one line (code spans, links, bold, italic) to HTML, HTML-escaping the text first and keeping code-span contents literal. */
 function inline(text: string): string {
   // Code spans first: placeholder them so emphasis/link rules skip them.
   const spans: string[] = [];
@@ -35,10 +37,12 @@ function inline(text: string): string {
   return t;
 }
 
+/** Render a markdown document in the supported CommonMark subset (headings, paragraphs, lists, tables, fenced code, blockquotes, inline formatting) to an HTML fragment. */
 export function renderMarkdown(md: string): string {
   const lines = md.split("\n");
   const out: string[] = [];
   let i = 0;
+  /** Return true when the line starts a new block (heading, fence, list item, blockquote, table row or blank line), which ends a paragraph. */
   const isBlockStart = (l: string) =>
     /^#{1,6}\s/.test(l) || /^```/.test(l) || /^\s*[-*]\s/.test(l) ||
     /^\s*\d+\.\s/.test(l) || /^>\s?/.test(l) || /^\|/.test(l) || /^\s*$/.test(l);
@@ -62,6 +66,7 @@ export function renderMarkdown(md: string): string {
       continue;
     }
     if (/^\|/.test(line) && i + 1 < lines.length && /^\|[\s:|-]+\|?\s*$/.test(lines[i + 1])) {
+      /** Split a markdown table row into its trimmed cell texts, dropping the outer pipes. */
       const cells = (l: string) => l.replace(/^\||\|$/g, "").split("|").map((c) => c.trim());
       const head = cells(line);
       i += 2;
@@ -98,6 +103,7 @@ export function renderMarkdown(md: string): string {
   return out.join("\n");
 }
 
+/** Return the full HTML page for an atom's documentation (head with styles, the rendered markdown, and the seller footer), or null when the atom has no documentation entry. */
 export function docPageHtml(serviceName: string, baseUrl: string): string | null {
   const doc = DOCS[serviceName];
   if (!doc) return null;

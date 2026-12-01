@@ -49,16 +49,28 @@ export interface UsageRow {
 }
 
 export interface Store {
+  /** Store contract: ensure a user record exists for the email, stamped with the given time when first
+   * created. */
   ensureUser(email: string, now: string): Promise<void>;
 
+  /** Store contract: save a magic-link token record (token hash, email, creation time and expiry time)
+   * for later redemption. */
   putMagic(tokenHash: string, email: string, createdAt: string, expiresAt: string): Promise<void>;
+  /** Store contract: return the magic-link record stored for the email, or null when none exists. */
   getMagicByEmail(email: string): Promise<MagicRecord | null>;
+  /** Store contract: return the magic-link record stored for the token hash, or null when none exists. */
   getMagicByHash(tokenHash: string): Promise<MagicRecord | null>;
+  /** Store contract: delete the magic-link record with the given token hash. */
   deleteMagic(tokenHash: string): Promise<void>;
 
+  /** Store contract: save a session record (token hash, email, creation time and expiry time). */
   putSession(tokenHash: string, email: string, createdAt: string, expiresAt: string): Promise<void>;
+  /** Store contract: return the session's email and expiry time for the token hash, or null when none
+   * exists. */
   getSession(tokenHash: string): Promise<{ email: string; expiresAt: string } | null>;
 
+  /** Store contract: create a gateway key record from the given email, issued-at time, fingerprint,
+   * internal flag and scopes, and return the stored key record. */
   createKey(rec: {
     email: string;
     issuedAt: string;

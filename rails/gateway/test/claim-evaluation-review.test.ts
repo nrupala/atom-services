@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import { evaluate, stamp } from "../src/atoms/claim-evaluation-review.js";
 import { FieldTypeError } from "../src/atoms/validate.js";
 
+/** Build a claim fixture with the given label and evidence-handling flags (test fixture builder). */
 function claim(label: string, restated = true, supporting = true, refuting = true, presence = true) {
   return { label, restated_precisely: restated, supporting_evidence_sought: supporting, refuting_evidence_sought: refuting, evidence_presence_assessed: presence };
 }
@@ -23,7 +24,10 @@ const COMPLETE: Record<string, unknown> = {
   judgment: { judgment_written: true, judgment_includes_key_uncertainties: true, judgment_checkable_later: true },
 };
 
+/** Deep-copy a JSON-safe value via a JSON round-trip (test helper). */
 function clone<T>(value: T): T { return JSON.parse(JSON.stringify(value)) as T; }
+/** Return the status of the named check in a verdict, or undefined when the check is absent (test
+ * helper). */
 function checkStatus(v: ReturnType<typeof evaluate>, name: string) { return v.checks.find((c) => c.check === name)?.status; }
 
 test("test_complete_manifest_is_complete", () => {
@@ -79,6 +83,8 @@ test("test_empty_manifest_is_insufficient_evidence", () => { const v = evaluate(
 test("test_stamp_names_the_verdict", () => { const v = evaluate(clone(COMPLETE)); assert.ok(stamp(v).includes("VERDICT: CLAIM_EVALUATION_COMPLETE")); });
 test("test_non_object_manifest_rejected", () => { assert.throws(() => evaluate(["not", "a", "manifest"]), (err: unknown) => err instanceof TypeError && (err as Error).message === "manifest must be a JSON object"); });
 
+/** Build an assert.throws validator that accepts only a FieldTypeError whose field equals the given
+ * field name (test helper). */
 function fieldError(field: string) { return (err: unknown) => err instanceof FieldTypeError && err.field === field; }
 test("malformed: top-level string field as number rejected", () => { const m = clone(COMPLETE) as any; m.entity = 12345; assert.throws(() => evaluate(m), fieldError("entity")); });
 test("malformed: section as string rejected", () => { assert.throws(() => evaluate({ hierarchy: "should-be-an-object" }), fieldError("hierarchy")); });

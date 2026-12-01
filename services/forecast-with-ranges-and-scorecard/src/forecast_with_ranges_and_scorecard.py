@@ -122,6 +122,9 @@ MANIFEST_SPEC = {
 
 
 def _validate_value(value, spec, path):
+    """Validate one manifest value against its MANIFEST_SPEC entry: a type name ("string", "boolean" or
+    "number"), a one-element list spec applied to each element, or a nested field-spec dict applied via
+    _validate_fields. Raises ValueError naming the dotted path when the value's type does not match."""
     if spec == "string":
         if not isinstance(value, str):
             raise ValueError(f"{path} must be a string")
@@ -143,6 +146,8 @@ def _validate_value(value, spec, path):
 
 
 def _validate_fields(obj, spec, prefix):
+    """Validate every field of obj that is present against the spec dict, building dotted paths from
+    prefix; absent fields are skipped, since absence is missing evidence rather than a type error."""
     for field, fspec in spec.items():
         if field not in obj:
             continue
@@ -151,10 +156,14 @@ def _validate_fields(obj, spec, prefix):
 
 
 def _validate_manifest(manifest):
+    """Validate the manifest's declared fields against MANIFEST_SPEC, raising ValueError on the first field
+    whose type does not match its spec."""
     _validate_fields(manifest, MANIFEST_SPEC, "")
 
 
 def _get(manifest, *path):
+    """Walk the manifest along the given key path, returning (value, True) when every key is found, or
+    (None, False) as soon as a key is absent or a non-dict value is met."""
     cur = manifest
     for key in path:
         if not isinstance(cur, dict) or key not in cur:
@@ -164,6 +173,8 @@ def _get(manifest, *path):
 
 
 def _check(results, section, name, value, present, ok, evidence):
+    """Append one check record to results: the status is "missing" when the field is absent, otherwise
+    "pass" or "fail" according to ok; the record carries the section, check name and evidence text."""
     if not present:
         status = "missing"
     else:
@@ -175,25 +186,35 @@ def _check(results, section, name, value, present, ok, evidence):
 
 
 def _bool_check(results, section, name, manifest, path, evidence):
+    """Record a check for the boolean manifest field at the given path: it passes only when the field is
+    present and exactly True, fails when present and not True, and is missing when absent."""
     value, present = _get(manifest, *path)
     _check(results, section, name, value, present, value is True, evidence)
 
 
 def _false_check(results, section, name, manifest, path, evidence):
+    """Record a check for the boolean manifest field at the given path: it passes only when the field is
+    present and exactly False, fails when present and not False, and is missing when absent."""
     value, present = _get(manifest, *path)
     _check(results, section, name, value, present, value is False,
            evidence)
 
 
 def _is_number(value):
+    """Return True when the value is an int or float but not a bool, since JSON booleans must not count as
+    numbers."""
     return isinstance(value, (int, float)) and not isinstance(value, bool)
 
 
 def _is_nonempty_str(value):
+    """Return True when the value is a string with at least one character."""
     return isinstance(value, str) and len(value) > 0
 
 
 def _baselines_check(results, manifest):
+    """Record the baselines_computed_and_shown check: missing when any of the naive, moving-average or
+    seasonal-naive baseline values is absent from the manifest, otherwise it passes when all three
+    values are numbers."""
     keys = ("naive_value", "moving_average_value", "seasonal_naive_value")
     values = []
     present_all = True
@@ -216,6 +237,9 @@ def _baselines_check(results, manifest):
 
 
 def _range_check(results, manifest):
+    """Record the range_ordered_and_nondegenerate check: missing when any of range.low, range.base or
+    range.high is absent, fail when any of them is not a number, otherwise it passes when low <= base <=
+    high and low < high."""
     low, has_low = _get(manifest, "range", "low")
     base, has_base = _get(manifest, "range", "base")
     high, has_high = _get(manifest, "range", "high")
@@ -238,6 +262,10 @@ def _range_check(results, manifest):
 
 
 def _scenario_checks(results, manifest):
+    """Record the scenario checks and return the scenario count: with no scenarios declared both checks are
+    missing and 0 is returned; otherwise scenarios_cover_base_best_worst passes when base, best and
+    worst scenarios are all present, and scenario_triggers_documented passes when every scenario
+    declares a non-empty trigger_condition."""
     scenarios, has_scenarios = _get(manifest, "scenarios")
     if not has_scenarios or not isinstance(scenarios, list) \
             or not scenarios:
@@ -555,6 +583,9 @@ def stamp(verdict):
 
 
 def main(argv):
+    """CLI entry point: load the manifest JSON file named in argv, print the result as JSON followed by the
+    stamp line, and return 0 only when the result carries this service's passing verdict or status (1
+    otherwise, 2 on a usage error)."""
     if len(argv) != 2:
         print("usage: forecast_with_ranges_and_scorecard.py "
               "<manifest.json>", file=sys.stderr)

@@ -50,10 +50,13 @@ const SOUND: Record<string, unknown> = {
                going_public: true, public_sanitization_applied: true },
 };
 
+/** Deep-copy a JSON-safe value via a JSON round-trip (test helper). */
 function clone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
 }
 
+/** Build an assert.throws validator that accepts only a FieldTypeError whose field equals the given
+ * field name (test helper). */
 function fieldError(field: string) {
   return (err: unknown) =>
     err instanceof FieldTypeError && err.field === field;

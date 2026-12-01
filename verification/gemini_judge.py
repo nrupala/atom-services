@@ -14,6 +14,8 @@ SYSTEM = ("You are an independent software tester issuing a verdict on "
           "fences, no commentary.")
 
 def judge_input(evidence):
+    """Shape recorded evidence for the judge: for each case keep the id, kind, expectation and input, plus
+    the first execution's HTTP status and parsed artifact, and the determinism and parity flags."""
     cases = []
     for c in evidence["cases"]:
         first = c["executions"][0] if c["executions"] else {}
@@ -33,6 +35,10 @@ def judge_input(evidence):
     return {"atom": evidence["atom"], "cases": cases}
 
 def judge_prompt(atom, contract, service_md, jinput):
+    """Return the Gemini judging prompt for an atom: judge the recorded live evidence strictly against the
+    contract and SERVICE.md (verdict vocabulary, stamp shape, the per-kind outcome rules, and recomputed
+    spot checks), answering in the fixed JSON shape with verdict, findings, tester errors and computed
+    checks."""
     return f"""Judge recorded live test evidence for a deterministic API atom against its contract.
 
 ATOM: {atom}
@@ -78,6 +84,9 @@ Return JSON only, exactly this shape:
   "notes": "..."}}"""
 
 def main():
+    """Judge one atom's recorded evidence: build the judge prompt, save it under verification/work/<atom>,
+    run the Gemini lane, parse the JSON judgment, save judgment.json, and print the verdict with the
+    finding and tester-error counts."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--atom", required=True)
     a = ap.parse_args()

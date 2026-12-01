@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 
 import { evaluate, stamp } from "../src/atoms/semantic-code-taint-analysis-report.js";
 
+/** Deep-copy a JSON-safe value via a JSON round-trip (test helper). */
 function clone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
 }
@@ -13,6 +14,7 @@ function clone<T>(value: T): T {
 interface N { id: string; role: string; kind: string }
 interface E { from: string; to: string; kind: string }
 
+/** Build a graph manifest from deep copies of the given node and edge lists (test helper). */
 function manifest(nodes: N[], edges: E[]): Record<string, unknown> {
   return { graph: { nodes: clone(nodes), edges: clone(edges) } };
 }

@@ -30,6 +30,8 @@ const BATCH23_ATOM = "markdown-sanitizer";
 const EXCLUDED_ATOM = "zero-knowledge-system-design-pack";
 
 
+/** Return the test gateway environment: the test master secret, the test Resend key, Stripe test mode
+ * and the public base URL (test helper). */
 function env(): Env {
   return {
     ATOMS_MASTER_SECRET: ["test", "master"].join("-"),
@@ -39,6 +41,7 @@ function env(): Env {
   } as Env;
 }
 
+/** Return a MemoryStore with the disabled atom's config flag set to "0" (test helper). */
 function storeWithDisabled(): MemoryStore {
   const store = new MemoryStore();
   store.config.set(`atom_enabled:${DISABLED_ATOM}`, "0");

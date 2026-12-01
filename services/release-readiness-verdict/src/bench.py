@@ -36,6 +36,8 @@ MANIFEST = {
 
 
 def main():
+    """Benchmark entry point: time n evaluations of the fixed MANIFEST and n key derivations (n taken from
+    argv, default 20000) and print the per-call timings and single-core throughput as JSON."""
     n = int(sys.argv[1]) if len(sys.argv) > 1 else 20000
     start = time.perf_counter()
     for _ in range(n):

@@ -34,6 +34,7 @@ SPARSE_INPUT = {"app": "Minimal-Plan"}
 
 
 def set_path(obj, path, value):
+    """Set the value at a dotted/bracketed path (for example "a.b[0].c") inside a nested dict/list structure, creating the key sequence from the path string."""
     parts = path.replace("]", "").split("[")
     keys = []
     for p in parts:
@@ -56,6 +57,7 @@ def spot_checks(oracle_out):
 
 
 def main():
+    """Driver: load this atom's raw Gemini-designed cases, validate them and write the raw validation report, rebuild the corrected case set (genuine full-pass, planted-violations, sparse and malformed cases), then write cases.json and corrections.json recording every design-time correction."""
     w = W.work(ATOM)
     raw = W.load_json(os.path.join(w, "cases-raw-gemini.json"))
     raw_report = validate_cases.validate(ATOM, raw)

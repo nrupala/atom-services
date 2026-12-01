@@ -60,6 +60,8 @@ SEVERITY_BY_SINK_KIND = {
 
 
 def _get(manifest, *path):
+    """Walk the manifest along the given key path, returning (value, True) when every key is found, or
+    (None, False) as soon as a key is absent or a non-dict value is met."""
     cur = manifest
     for key in path:
         if not isinstance(cur, dict) or key not in cur:
@@ -69,6 +71,10 @@ def _get(manifest, *path):
 
 
 def _load_graph(manifest):
+    """Parse and normalise the manifest's graph for taint analysis: raise ValueError on malformed graph,
+    nodes or edges shapes; drop malformed, duplicate and dangling entries; default node kinds to
+    "unknown" and roles outside ROLES to "transform"; sort the edges; and return (nodes, edges) with
+    nodes mapping each id to its {id, kind, role} record."""
     graph, has_graph = _get(manifest, "graph")
     if not has_graph or not isinstance(graph, dict):
         raise ValueError("graph must be an object with nodes and edges")
@@ -116,6 +122,8 @@ def _load_graph(manifest):
 
 
 def _adjacency(edges, blocked=frozenset()):
+    """Build an adjacency map from the edges, skipping edges whose destination is in the blocked set; each
+    source maps to its sorted list of (destination, kind) pairs."""
     adj = {}
     for edge in edges:
         if edge["to"] in blocked:
@@ -127,6 +135,8 @@ def _adjacency(edges, blocked=frozenset()):
 
 
 def _shortest_path(adj, start, goal):
+    """Return a shortest path from start to goal as a list of {from, to, kind} hops found by breadth-first
+    search; an empty list when start equals goal, and None when no path exists."""
     if start == goal:
         return []
     prev = {start: None}
@@ -151,6 +161,7 @@ def _shortest_path(adj, start, goal):
 
 
 def _path_nodes(hops, start):
+    """Return the node sequence of a path: the start node followed by each hop's destination."""
     out = [start]
     for hop in hops:
         out.append(hop["to"])
@@ -276,6 +287,8 @@ def stamp(report):
 
 
 def main(argv):
+    """CLI entry point: load the manifest JSON file named in argv, print the report as JSON followed by the
+    stamp line, and return 0 only when the verdict is "CLEAN" (1 otherwise, 2 on a usage error)."""
     if len(argv) != 2:
         print("usage: semantic_code_taint_analysis_report.py "
               "<manifest.json>", file=sys.stderr)

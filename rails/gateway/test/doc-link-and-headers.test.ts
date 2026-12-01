@@ -27,6 +27,8 @@ const UNDOCUMENTED_WAIVED = "electrical-machines-expert-advice"; // U-13 disable
 const TEST_MASTER = ["test", "master"].join("-");
 const TEST_RESEND = ["test", "resend"].join("-");
 
+/** Return the test gateway environment: the test master secret, the test Resend key, Stripe test mode
+ * and the public base URL (test helper). */
 function env(): Env {
   return {
     ATOMS_MASTER_SECRET: TEST_MASTER,
@@ -36,6 +38,8 @@ function env(): Env {
   } as Env;
 }
 
+/** Return a MemoryStore with the documented-disabled and the undocumented-waived atoms disabled through
+ * their config flags (test helper). */
 function storeWithDisabled(): MemoryStore {
   const store = new MemoryStore();
   store.config.set(`atom_enabled:${DOCUMENTED_DISABLED}`, "0");
@@ -43,6 +47,8 @@ function storeWithDisabled(): MemoryStore {
   return store;
 }
 
+/** Issue a GET request for the path against the gateway request handler with the test environment and
+ * the given store (test helper). */
 async function get(store: MemoryStore, path: string): Promise<Response> {
   return handleRequest(new Request(`${ORIGIN}${path}`, { method: "GET" }), env(), store);
 }
@@ -136,6 +142,8 @@ const COMMON_HEADERS: Record<string, string> = {
   "permissions-policy": "camera=(), microphone=(), geolocation=()",
 };
 
+/** Assert the response carries every COMMON_HEADERS header, that its CSP denies framing, and that the
+ * CSP body matches the HTML policy (self plus inline) or the non-HTML policy (none) (test helper). */
 function assertHeaders(res: Response, html: boolean) {
   for (const [k, v] of Object.entries(COMMON_HEADERS)) {
     assert.equal(res.headers.get(k), v, `${k} on ${res.url || "response"}`);

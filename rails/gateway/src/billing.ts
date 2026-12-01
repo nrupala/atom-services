@@ -42,6 +42,8 @@ export const PACKS: Record<string, Pack> = {
   fleet: { id: "fleet", label: "Fleet balance pack", priceUsd: 199, balanceMicro: 199_000_000 },
 };
 
+/** Return the Stripe price id configured in the environment for a pack (starter, builder or fleet), or
+ * null when the pack is unknown or its price id is not configured. */
 export function packPriceId(env: GatewayEnv, packId: string): string | null {
   switch (packId) {
     case "starter": return env.STRIPE_PRICE_PACK_STARTER || null;
@@ -51,10 +53,13 @@ export function packPriceId(env: GatewayEnv, packId: string): string | null {
   }
 }
 
+/** Return the Stripe mode for the environment: "live" only when STRIPE_MODE is exactly "live", otherwise
+ * "test". */
 export function stripeMode(env: GatewayEnv): "test" | "live" {
   return env.STRIPE_MODE === "live" ? "live" : "test";
 }
 
+/** Return true when a Stripe secret key is configured and every pack in PACKS has a configured price id. */
 export function checkoutConfigured(env: GatewayEnv): boolean {
   return Boolean(env.STRIPE_SECRET_KEY) &&
     Object.keys(PACKS).every((id) => packPriceId(env, id));
@@ -64,6 +69,10 @@ export function checkoutConfigured(env: GatewayEnv): boolean {
 // Stripe API (minimal, form-encoded — the Router's stripe.ts shape)
 // ---------------------------------------------------------------------------
 
+/** Create a Stripe Checkout session for a balance pack: POST the form-encoded session (the pack's price,
+ * quantity 1, the buyer email and pack id in the metadata, success and cancel URLs back to /v1/balance)
+ * to the Stripe API and return the session id and URL. Throws when Stripe is not configured for the
+ * pack or when the API call fails. */
 export async function createCheckoutSession(
   env: GatewayEnv,
   args: { email: string; pack: Pack; baseUrl: string },

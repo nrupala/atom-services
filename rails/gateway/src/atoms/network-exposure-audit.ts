@@ -123,10 +123,13 @@ const SENSITIVE_SERVICES = new Set([
 const SENSITIVE_ZONES = new Set(["admin", "data"]);
 const MODERN_TLS_VERSIONS = new Set(["1.2", "1.3"]);
 
+/** Type guard mirroring Python dict semantics: true when the value is a non-null, non-array object. */
 function isPyDict(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+/** Walk the manifest along the given key path, returning [value, true] when every key exists, or [null,
+ * false] as soon as a key is absent or a non-object is met; mirrors the Python cores' _get helper. */
 function getPath(
   manifest: Record<string, unknown>,
   ...path: string[]

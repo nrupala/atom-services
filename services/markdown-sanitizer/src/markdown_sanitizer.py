@@ -48,6 +48,9 @@ MANIFEST_SPEC = {
 
 
 def _validate_value(value, spec, path):
+    """Validate one manifest value against its MANIFEST_SPEC entry: a type name ("string", "boolean" or
+    "number"), a one-element list spec applied to each element, or a nested field-spec dict applied via
+    _validate_fields. Raises ValueError naming the dotted path when the value's type does not match."""
     if spec == "string":
         if not isinstance(value, str):
             raise ValueError(f"{path} must be a string")
@@ -69,6 +72,8 @@ def _validate_value(value, spec, path):
 
 
 def _validate_fields(obj, spec, prefix):
+    """Validate every field of obj that is present against the spec dict, building dotted paths from
+    prefix; absent fields are skipped, since absence is missing evidence rather than a type error."""
     for field, fspec in spec.items():
         if field not in obj:
             continue
@@ -77,6 +82,8 @@ def _validate_fields(obj, spec, prefix):
 
 
 def _validate_manifest(manifest):
+    """Validate the manifest's declared fields against MANIFEST_SPEC, raising ValueError on the first field
+    whose type does not match its spec."""
     _validate_fields(manifest, MANIFEST_SPEC, "")
 
 
@@ -129,6 +136,8 @@ _TAG_RE = re.compile(r"<[^>]*>")
 
 
 def _scheme_of(target):
+    """Return the URL scheme of a link target: the stripped, lower-cased text before the first colon, or an
+    empty string when the target has no scheme."""
     head = target.split(":", 1)
     if len(head) == 1:
         return ""
@@ -138,6 +147,10 @@ def _scheme_of(target):
 def _sanitize_pass(segment, opts, counts):
     # 1. Active blocks, whole. An unclosed active tag removes to the
     # end of the segment — conservative on doubt.
+    """Run one sanitisation pass over a markdown segment and return the cleaned text, counting removals in
+    counts: active blocks and HTML comments are removed, images are removed when the option is on, links
+    and attribute URLs with dangerous schemes are neutralised to "#", and raw HTML tags are stripped
+    (keeping the inner text) when the option is on."""
     segment, n = _ACTIVE_BLOCK_RE.subn("", segment)
     counts["active_blocks_removed"] += n
     segment, n = _ACTIVE_OPEN_RE.subn("", segment)
@@ -152,6 +165,9 @@ def _sanitize_pass(segment, opts, counts):
 
     # 4. Dangerous link targets (markdown form, then attribute form).
     def _link_sub(m):
+        """Regex substitution for markdown links: when the link target's scheme is dangerous, count the
+        neutralisation and rewrite the target to "#" (keeping any title); otherwise leave the match
+        unchanged."""
         bang, label, target, title = m.groups()
         if _scheme_of(target) in DANGEROUS_SCHEMES:
             counts["links_neutralized"] += 1
@@ -161,6 +177,8 @@ def _sanitize_pass(segment, opts, counts):
     segment = _MD_LINK_RE.sub(_link_sub, segment)
 
     def _attr_sub(m):
+        """Regex substitution for attribute URLs: when the URL's scheme is dangerous, count the
+        neutralisation and replace the URL with "#"; otherwise leave the match unchanged."""
         pre, value, post = m.groups()
         if _scheme_of(value) in DANGEROUS_SCHEMES:
             counts["links_neutralized"] += 1
@@ -181,6 +199,9 @@ def _sanitize_prose(segment, opts, counts):
     # the segment is stable. Benign input is idempotent — the second
     # pass changes nothing and the loop exits — so counts and output
     # for ordinary text are exactly the single-pass results.
+    """Sanitise a prose segment by repeating _sanitize_pass until the output is stable (at most 8 passes),
+    so removals that join surrounding text into new active markup are also caught; benign input is
+    idempotent and exits after the confirming pass."""
     for _ in range(8):
         nxt = _sanitize_pass(segment, opts, counts)
         if nxt == segment:
@@ -267,6 +288,8 @@ def stamp(result):
 
 
 def main(argv):
+    """CLI entry point: load the payload JSON file named in argv, print the result as JSON followed by the
+    stamp line, and return 0 (2 on a usage error)."""
     if len(argv) != 2:
         print("usage: markdown_sanitizer.py <payload.json>", file=sys.stderr)
         return 2

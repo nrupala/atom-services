@@ -31,6 +31,8 @@
  */
 
 export class FieldTypeError extends TypeError {
+  /** Create a FieldTypeError carrying the dotted field path that failed validation and the message; the
+   * error's name is set to "FieldTypeError". */
   constructor(public readonly field: string, message: string) {
     super(message);
     this.name = "FieldTypeError";
@@ -45,10 +47,14 @@ export type FieldSpec =
   | { [field: string]: FieldSpec }
   | readonly [FieldSpec];
 
+/** Type guard mirroring Python dict semantics: true when the value is a non-null, non-array object. */
 function isObj(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+/** Validate one value against its field spec: "any" accepts everything; "string", "boolean" and "number"
+ * check the type; an array spec recurses per element and an object spec recurses into fields. Throws
+ * FieldTypeError naming the dotted path on a mismatch. */
 function validateValue(value: unknown, spec: FieldSpec, path: string): void {
   if (spec === "any") {
     return;
@@ -85,6 +91,8 @@ function validateValue(value: unknown, spec: FieldSpec, path: string): void {
   validateFields(value, spec as { [field: string]: FieldSpec }, path);
 }
 
+/** Validate every field of obj that is present against the spec, building dotted paths from the prefix;
+ * absent fields are skipped, since absence is missing evidence rather than a type error. */
 function validateFields(
   obj: Record<string, unknown>,
   spec: { [field: string]: FieldSpec },

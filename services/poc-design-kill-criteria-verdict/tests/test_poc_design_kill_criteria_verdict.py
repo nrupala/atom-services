@@ -48,11 +48,24 @@ VENDOR_COMPLETE["criteria"][0]["assesses_house_stack_fit"] = True
 
 
 def check_status(v, name):
+    """Return the result of next((c['status'] for c in v['checks'] if c['check'] == name))."""
     return next(c["status"] for c in v["checks"] if c["check"] == name)
 
 
 class VerdictTests(unittest.TestCase):
     def test_complete_manifest_is_sound(self):
+        """Compute v = evaluate(copy.deepcopy(COMPLETE)); assert v['verdict'] == 'POC_DESIGN_SOUND'; assert
+        all((s == 'pass' for s in v['sections'].values())) is truthy; assert len(v['checks']) == 22;
+        assert v['computed_status'] == 'within_stated_limits_on_declared_evidence'; assert
+        v['criteria_count'] == 4; assert v['success_criteria_count'] == 2; assert
+        v['kill_criteria_count'] == 2; assert v['criteria_without_condition'] == []; assert
+        v['condition_stated_coverage'] == '1.000000'; assert v['criteria_not_declared_before_run'] ==
+        []; assert v['declared_before_run_coverage'] == '1.000000'; assert
+        v['criteria_with_invalid_kind'] == []; assert v['duplicate_criterion_names'] == []; assert
+        v['timebox_start_date'] == '2027-01-05'; assert v['timebox_end_date'] == '2027-01-16'; assert
+        v['timebox_duration_days'] == 11; assert v['scope_items_count'] == 3; assert
+        v['scope_items_off_critical_path'] == []; assert v['critical_path_coverage'] == '1.000000';
+        assert v['duplicate_scope_item_names'] == []."""
         v = evaluate(copy.deepcopy(COMPLETE))
         self.assertEqual(v["verdict"], "POC_DESIGN_SOUND")
         self.assertTrue(all(s == "pass" for s in v["sections"].values()))
@@ -77,6 +90,8 @@ class VerdictTests(unittest.TestCase):
         self.assertEqual(v["duplicate_scope_item_names"], [])
 
     def test_vendor_project_complete_is_sound(self):
+        """Compute v = evaluate(copy.deepcopy(VENDOR_COMPLETE)); assert v['verdict'] == 'POC_DESIGN_SOUND';
+        assert check_status(v, 'house_stack_fit_criterion_when_evaluating_vendor') == 'pass'."""
         v = evaluate(copy.deepcopy(VENDOR_COMPLETE))
         self.assertEqual(v["verdict"], "POC_DESIGN_SOUND")
         self.assertEqual(
@@ -85,6 +100,10 @@ class VerdictTests(unittest.TestCase):
             "pass")
 
     def test_uncertainty_not_named_fails_section1(self):
+        """Work from a deep copy of COMPLETE as m; set m['design']['uncertainty_to_reduce_named'] to False;
+        compute v = evaluate(m); assert v['verdict'] == 'POC_DESIGN_NOT_SOUND'; assert
+        v['sections']['design_premise'] == 'fail'; assert check_status(v, 'uncertainty_to_reduce_named')
+        == 'fail'."""
         m = copy.deepcopy(COMPLETE)
         m["design"]["uncertainty_to_reduce_named"] = False
         v = evaluate(m)
@@ -94,11 +113,15 @@ class VerdictTests(unittest.TestCase):
             check_status(v, "uncertainty_to_reduce_named"), "fail")
 
     def test_answer_not_changing_plan_fails(self):
+        """Work from a deep copy of COMPLETE as m; set m['design']['answer_changes_plan_declared'] to
+        False; assert evaluate(m)['verdict'] == 'POC_DESIGN_NOT_SOUND'."""
         m = copy.deepcopy(COMPLETE)
         m["design"]["answer_changes_plan_declared"] = False
         self.assertEqual(evaluate(m)["verdict"], "POC_DESIGN_NOT_SOUND")
 
     def test_design_record_after_run_fails(self):
+        """Work from a deep copy of COMPLETE as m; set m['design']['design_record_completed_before_run'] to
+        False; assert check_status(evaluate(m), 'design_record_completed_before_run') == 'fail'."""
         m = copy.deepcopy(COMPLETE)
         m["design"]["design_record_completed_before_run"] = False
         self.assertEqual(
@@ -106,6 +129,10 @@ class VerdictTests(unittest.TestCase):
             "fail")
 
     def test_no_kill_criterion_row_fails(self):
+        """Work from a deep copy of COMPLETE as m; for each row in m['criteria']: set row['kind'] to
+        'success'; compute v = evaluate(m); assert check_status(v,
+        'at_least_one_kill_criterion_declared') == 'fail'; assert v['kill_criteria_count'] == 0; assert
+        v['sections']['criteria_row_consistency'] == 'fail'."""
         m = copy.deepcopy(COMPLETE)
         for row in m["criteria"]:
             row["kind"] = "success"
@@ -118,6 +145,9 @@ class VerdictTests(unittest.TestCase):
             v["sections"]["criteria_row_consistency"], "fail")
 
     def test_no_success_criterion_row_fails(self):
+        """Work from a deep copy of COMPLETE as m; for each row in m['criteria']: set row['kind'] to
+        'kill'; compute v = evaluate(m); assert check_status(v,
+        'at_least_one_success_criterion_declared') == 'fail'; assert v['success_criteria_count'] == 0."""
         m = copy.deepcopy(COMPLETE)
         for row in m["criteria"]:
             row["kind"] = "kill"
@@ -128,6 +158,9 @@ class VerdictTests(unittest.TestCase):
         self.assertEqual(v["success_criteria_count"], 0)
 
     def test_invalid_criterion_kind_fails_and_is_named(self):
+        """Work from a deep copy of COMPLETE as m; set m['criteria'][1]['kind'] to 'aspirational'; compute
+        v = evaluate(m); assert check_status(v, 'every_criterion_kind_is_success_or_kill') == 'fail';
+        assert v['criteria_with_invalid_kind'] == ['data-loss-limit']."""
         m = copy.deepcopy(COMPLETE)
         m["criteria"][1]["kind"] = "aspirational"
         v = evaluate(m)
@@ -138,6 +171,10 @@ class VerdictTests(unittest.TestCase):
                          ["data-loss-limit"])
 
     def test_criterion_missing_kind_is_missing_evidence(self):
+        """Work from a deep copy of COMPLETE as m; remove m['criteria'][0]['kind']; compute v =
+        evaluate(m); assert v['verdict'] == 'INSUFFICIENT_EVIDENCE'; assert check_status(v,
+        'every_criterion_kind_is_success_or_kill') == 'missing'; assert v['criteria_with_invalid_kind']
+        == []."""
         m = copy.deepcopy(COMPLETE)
         del m["criteria"][0]["kind"]
         v = evaluate(m)
@@ -148,6 +185,11 @@ class VerdictTests(unittest.TestCase):
         self.assertEqual(v["criteria_with_invalid_kind"], [])
 
     def test_criterion_without_condition_fails_and_is_named(self):
+        """Work from a deep copy of COMPLETE as m; set m['criteria'][0]['condition_stated'] to False;
+        compute v = evaluate(m); assert v['verdict'] == 'POC_DESIGN_NOT_SOUND'; assert check_status(v,
+        'every_criterion_condition_stated') == 'fail'; assert v['criteria_without_condition'] == ['sync-
+        latency-bar']; assert v['condition_stated_coverage'] == '0.750000'; assert v['computed_status']
+        == 'outside_stated_limits_on_declared_evidence'."""
         m = copy.deepcopy(COMPLETE)
         m["criteria"][0]["condition_stated"] = False
         v = evaluate(m)
@@ -161,6 +203,9 @@ class VerdictTests(unittest.TestCase):
                          "outside_stated_limits_on_declared_evidence")
 
     def test_criterion_missing_condition_is_missing_evidence(self):
+        """Work from a deep copy of COMPLETE as m; remove m['criteria'][2]['condition_stated']; compute v =
+        evaluate(m); assert v['verdict'] == 'INSUFFICIENT_EVIDENCE'; assert check_status(v,
+        'every_criterion_condition_stated') == 'missing'; assert v['criteria_without_condition'] == []."""
         m = copy.deepcopy(COMPLETE)
         del m["criteria"][2]["condition_stated"]
         v = evaluate(m)
@@ -171,6 +216,10 @@ class VerdictTests(unittest.TestCase):
         self.assertEqual(v["criteria_without_condition"], [])
 
     def test_criterion_not_before_run_fails_and_is_named(self):
+        """Work from a deep copy of COMPLETE as m; set m['criteria'][3]['declared_before_run'] to False;
+        compute v = evaluate(m); assert check_status(v, 'every_criterion_declared_before_run') ==
+        'fail'; assert v['criteria_not_declared_before_run'] == ['battery-drain-limit']; assert
+        v['declared_before_run_coverage'] == '0.750000'."""
         m = copy.deepcopy(COMPLETE)
         m["criteria"][3]["declared_before_run"] = False
         v = evaluate(m)
@@ -182,6 +231,9 @@ class VerdictTests(unittest.TestCase):
         self.assertEqual(v["declared_before_run_coverage"], "0.750000")
 
     def test_duplicate_criterion_name_fails_and_is_named(self):
+        """Work from a deep copy of COMPLETE as m; set m['criteria'][3]['name'] to 'sync-latency-bar';
+        compute v = evaluate(m); assert check_status(v, 'no_criterion_name_duplicated') == 'fail';
+        assert v['duplicate_criterion_names'] == ['sync-latency-bar']."""
         m = copy.deepcopy(COMPLETE)
         m["criteria"][3]["name"] = "sync-latency-bar"
         v = evaluate(m)
@@ -191,6 +243,9 @@ class VerdictTests(unittest.TestCase):
                          ["sync-latency-bar"])
 
     def test_criterion_missing_name_is_missing_for_duplicate_check(self):
+        """Work from a deep copy of COMPLETE as m; remove m['criteria'][3]['name']; compute v =
+        evaluate(m); assert v['verdict'] == 'INSUFFICIENT_EVIDENCE'; assert check_status(v,
+        'no_criterion_name_duplicated') == 'missing'; assert v['duplicate_criterion_names'] == []."""
         m = copy.deepcopy(COMPLETE)
         del m["criteria"][3]["name"]
         v = evaluate(m)
@@ -200,6 +255,11 @@ class VerdictTests(unittest.TestCase):
         self.assertEqual(v["duplicate_criterion_names"], [])
 
     def test_empty_criteria_list_fails(self):
+        """Work from a deep copy of COMPLETE as m; set m['criteria'] to []; compute v = evaluate(m); assert
+        check_status(v, 'criteria_declared') == 'fail'; assert v['criteria_count'] == 0; assert
+        v['success_criteria_count'] == 0; assert v['kill_criteria_count'] == 0; assert
+        v['condition_stated_coverage'] is None; assert v['declared_before_run_coverage'] is None; assert
+        v['duplicate_criterion_names'] == []."""
         m = copy.deepcopy(COMPLETE)
         m["criteria"] = []
         v = evaluate(m)
@@ -212,6 +272,10 @@ class VerdictTests(unittest.TestCase):
         self.assertEqual(v["duplicate_criterion_names"], [])
 
     def test_vendor_gate_absent_is_missing_evidence(self):
+        """Work from a deep copy of COMPLETE as m; remove m['design']['evaluates_vendor_or_tool']; compute
+        v = evaluate(m); assert v['verdict'] == 'INSUFFICIENT_EVIDENCE'; assert check_status(v,
+        'vendor_evaluation_applicability_declared') == 'missing'; assert check_status(v,
+        'house_stack_fit_criterion_when_evaluating_vendor') == 'missing'."""
         m = copy.deepcopy(COMPLETE)
         del m["design"]["evaluates_vendor_or_tool"]
         v = evaluate(m)
@@ -225,6 +289,10 @@ class VerdictTests(unittest.TestCase):
             "missing")
 
     def test_vendor_project_without_house_stack_fit_row_fails(self):
+        """Work from a deep copy of COMPLETE as m; set m['design']['evaluates_vendor_or_tool'] to True;
+        compute v = evaluate(m); assert check_status(v,
+        'house_stack_fit_criterion_when_evaluating_vendor') == 'fail'; assert v['verdict'] ==
+        'POC_DESIGN_NOT_SOUND'."""
         m = copy.deepcopy(COMPLETE)
         m["design"]["evaluates_vendor_or_tool"] = True
         v = evaluate(m)
@@ -235,6 +303,8 @@ class VerdictTests(unittest.TestCase):
         self.assertEqual(v["verdict"], "POC_DESIGN_NOT_SOUND")
 
     def test_non_vendor_project_fit_fields_false_still_pass(self):
+        """Compute v = evaluate(copy.deepcopy(COMPLETE)); assert check_status(v,
+        'house_stack_fit_criterion_when_evaluating_vendor') == 'pass'."""
         v = evaluate(copy.deepcopy(COMPLETE))
         self.assertEqual(
             check_status(
@@ -242,6 +312,9 @@ class VerdictTests(unittest.TestCase):
             "pass")
 
     def test_timebox_not_set_before_run_fails_section3(self):
+        """Work from a deep copy of COMPLETE as m; set m['timebox']['window_set_before_run'] to False;
+        compute v = evaluate(m); assert v['verdict'] == 'POC_DESIGN_NOT_SOUND'; assert
+        v['sections']['timebox_window'] == 'fail'."""
         m = copy.deepcopy(COMPLETE)
         m["timebox"]["window_set_before_run"] = False
         v = evaluate(m)
@@ -249,6 +322,9 @@ class VerdictTests(unittest.TestCase):
         self.assertEqual(v["sections"]["timebox_window"], "fail")
 
     def test_timebox_impossible_date_fails(self):
+        """Work from a deep copy of COMPLETE as m; set m['timebox']['end_date'] to '2027-02-30'; compute v
+        = evaluate(m); assert check_status(v, 'timebox_window_dates_valid') == 'fail'; assert
+        check_status(v, 'timebox_end_after_start') == 'fail'; assert v['timebox_duration_days'] is None."""
         m = copy.deepcopy(COMPLETE)
         m["timebox"]["end_date"] = "2027-02-30"
         v = evaluate(m)
@@ -259,6 +335,8 @@ class VerdictTests(unittest.TestCase):
         self.assertIsNone(v["timebox_duration_days"])
 
     def test_timebox_malformed_date_string_fails(self):
+        """Work from a deep copy of COMPLETE as m; set m['timebox']['start_date'] to 'Jan 5 2027'; compute
+        v = evaluate(m); assert check_status(v, 'timebox_window_dates_valid') == 'fail'."""
         m = copy.deepcopy(COMPLETE)
         m["timebox"]["start_date"] = "Jan 5 2027"
         v = evaluate(m)
@@ -266,6 +344,9 @@ class VerdictTests(unittest.TestCase):
             check_status(v, "timebox_window_dates_valid"), "fail")
 
     def test_timebox_end_before_start_fails(self):
+        """Work from a deep copy of COMPLETE as m; set m['timebox']['end_date'] to '2027-01-02'; compute v
+        = evaluate(m); assert check_status(v, 'timebox_window_dates_valid') == 'pass'; assert
+        check_status(v, 'timebox_end_after_start') == 'fail'; assert v['timebox_duration_days'] == -3."""
         m = copy.deepcopy(COMPLETE)
         m["timebox"]["end_date"] = "2027-01-02"
         v = evaluate(m)
@@ -276,6 +357,9 @@ class VerdictTests(unittest.TestCase):
         self.assertEqual(v["timebox_duration_days"], -3)
 
     def test_timebox_end_equal_start_fails(self):
+        """Work from a deep copy of COMPLETE as m; set m['timebox']['end_date'] to '2027-01-05'; compute v
+        = evaluate(m); assert check_status(v, 'timebox_end_after_start') == 'fail'; assert
+        v['timebox_duration_days'] == 0."""
         m = copy.deepcopy(COMPLETE)
         m["timebox"]["end_date"] = "2027-01-05"
         v = evaluate(m)
@@ -284,6 +368,10 @@ class VerdictTests(unittest.TestCase):
         self.assertEqual(v["timebox_duration_days"], 0)
 
     def test_timebox_missing_date_is_missing_evidence(self):
+        """Work from a deep copy of COMPLETE as m; remove m['timebox']['end_date']; compute v =
+        evaluate(m); assert v['verdict'] == 'INSUFFICIENT_EVIDENCE'; assert check_status(v,
+        'timebox_window_dates_valid') == 'missing'; assert v['timebox_duration_days'] is None; assert
+        v['timebox_end_date'] is None."""
         m = copy.deepcopy(COMPLETE)
         del m["timebox"]["end_date"]
         v = evaluate(m)
@@ -294,6 +382,11 @@ class VerdictTests(unittest.TestCase):
         self.assertIsNone(v["timebox_end_date"])
 
     def test_scope_item_off_critical_path_fails_and_is_named(self):
+        """Work from a deep copy of COMPLETE as m; set m['scope_items'][1]['on_critical_path'] to False;
+        compute v = evaluate(m); assert v['verdict'] == 'POC_DESIGN_NOT_SOUND'; assert check_status(v,
+        'every_scope_item_on_critical_path') == 'fail'; assert v['scope_items_off_critical_path'] ==
+        ['conflict-resolution-probe']; assert v['critical_path_coverage'] == '0.666667'; assert
+        v['sections']['scope_row_consistency'] == 'fail'."""
         m = copy.deepcopy(COMPLETE)
         m["scope_items"][1]["on_critical_path"] = False
         v = evaluate(m)
@@ -308,6 +401,10 @@ class VerdictTests(unittest.TestCase):
             v["sections"]["scope_row_consistency"], "fail")
 
     def test_scope_item_missing_path_field_is_missing_evidence(self):
+        """Work from a deep copy of COMPLETE as m; remove m['scope_items'][0]['on_critical_path']; compute
+        v = evaluate(m); assert v['verdict'] == 'INSUFFICIENT_EVIDENCE'; assert check_status(v,
+        'every_scope_item_on_critical_path') == 'missing'; assert v['scope_items_off_critical_path'] ==
+        []."""
         m = copy.deepcopy(COMPLETE)
         del m["scope_items"][0]["on_critical_path"]
         v = evaluate(m)
@@ -318,6 +415,9 @@ class VerdictTests(unittest.TestCase):
         self.assertEqual(v["scope_items_off_critical_path"], [])
 
     def test_duplicate_scope_item_name_fails_and_is_named(self):
+        """Work from a deep copy of COMPLETE as m; set m['scope_items'][2]['name'] to 'sync-engine-
+        prototype'; compute v = evaluate(m); assert check_status(v, 'no_scope_item_name_duplicated') ==
+        'fail'; assert v['duplicate_scope_item_names'] == ['sync-engine-prototype']."""
         m = copy.deepcopy(COMPLETE)
         m["scope_items"][2]["name"] = "sync-engine-prototype"
         v = evaluate(m)
@@ -327,6 +427,9 @@ class VerdictTests(unittest.TestCase):
                          ["sync-engine-prototype"])
 
     def test_empty_scope_list_fails(self):
+        """Work from a deep copy of COMPLETE as m; set m['scope_items'] to []; compute v = evaluate(m);
+        assert check_status(v, 'scope_items_declared') == 'fail'; assert v['scope_items_count'] == 0;
+        assert v['critical_path_coverage'] is None; assert v['duplicate_scope_item_names'] == []."""
         m = copy.deepcopy(COMPLETE)
         m["scope_items"] = []
         v = evaluate(m)
@@ -336,6 +439,10 @@ class VerdictTests(unittest.TestCase):
         self.assertEqual(v["duplicate_scope_item_names"], [])
 
     def test_direct_production_use_plan_fails_red_lines(self):
+        """Work from a deep copy of COMPLETE as m; set
+        m['red_lines']['poc_code_planned_for_direct_production_use_present'] to True; compute v =
+        evaluate(m); assert check_status(v, 'no_poc_code_planned_for_direct_production_use') == 'fail';
+        assert v['sections']['production_boundary_by_design'] == 'fail'."""
         m = copy.deepcopy(COMPLETE)
         m["red_lines"][
             "poc_code_planned_for_direct_production_use_present"] = True
@@ -348,6 +455,11 @@ class VerdictTests(unittest.TestCase):
             v["sections"]["production_boundary_by_design"], "fail")
 
     def test_open_ended_and_readiness_red_lines_fail(self):
+        """Work from a deep copy of COMPLETE as m; set m['red_lines']['open_ended_design_present'] to True;
+        set m['red_lines']['poc_success_planned_as_production_readiness_present'] to True; compute v =
+        evaluate(m); assert check_status(v, 'no_open_ended_design') == 'fail'; assert check_status(v,
+        'no_poc_success_planned_as_production_readiness') == 'fail'; assert v['verdict'] ==
+        'POC_DESIGN_NOT_SOUND'."""
         m = copy.deepcopy(COMPLETE)
         m["red_lines"]["open_ended_design_present"] = True
         m["red_lines"][
@@ -361,6 +473,9 @@ class VerdictTests(unittest.TestCase):
         self.assertEqual(v["verdict"], "POC_DESIGN_NOT_SOUND")
 
     def test_absent_evidence_is_insufficient_not_failed(self):
+        """Work from a deep copy of COMPLETE as m; remove m['timebox']; compute v = evaluate(m); assert
+        v['verdict'] == 'INSUFFICIENT_EVIDENCE'; assert v['sections']['timebox_window'] ==
+        'insufficient_evidence'."""
         m = copy.deepcopy(COMPLETE)
         del m["timebox"]
         v = evaluate(m)
@@ -369,6 +484,16 @@ class VerdictTests(unittest.TestCase):
                          "insufficient_evidence")
 
     def test_empty_manifest_is_insufficient_evidence(self):
+        """Compute v = evaluate({}); assert v['verdict'] == 'INSUFFICIENT_EVIDENCE'; assert
+        all((c['status'] == 'missing' for c in v['checks'])) is truthy; assert v['computed_status'] is
+        None; assert v['criteria_count'] is None; assert v['success_criteria_count'] is None; assert
+        v['kill_criteria_count'] is None; assert v['criteria_without_condition'] is None; assert
+        v['condition_stated_coverage'] is None; assert v['criteria_not_declared_before_run'] is None;
+        assert v['declared_before_run_coverage'] is None; assert v['criteria_with_invalid_kind'] is
+        None; assert v['duplicate_criterion_names'] is None; assert v['timebox_start_date'] is None;
+        assert v['timebox_end_date'] is None; assert v['timebox_duration_days'] is None; assert
+        v['scope_items_count'] is None; assert v['scope_items_off_critical_path'] is None; assert
+        v['critical_path_coverage'] is None; assert v['duplicate_scope_item_names'] is None."""
         v = evaluate({})
         self.assertEqual(v["verdict"], "INSUFFICIENT_EVIDENCE")
         self.assertTrue(
@@ -392,16 +517,20 @@ class VerdictTests(unittest.TestCase):
         self.assertIsNone(v["duplicate_scope_item_names"])
 
     def test_stamp_names_the_verdict(self):
+        """Compute v = evaluate(copy.deepcopy(COMPLETE)); assert 'VERDICT: POC_DESIGN_SOUND' in stamp(v)."""
         v = evaluate(copy.deepcopy(COMPLETE))
         self.assertIn("VERDICT: POC_DESIGN_SOUND", stamp(v))
 
     def test_non_object_manifest_rejected(self):
+        """Expect TypeError to be raised by: call evaluate(['not', 'a', 'manifest'])."""
         with self.assertRaises(TypeError):
             evaluate(["not", "a", "manifest"])
 
 
 class MalformedTypeTests(unittest.TestCase):
     def test_string_field_as_number_rejected(self):
+        """Work from a deep copy of COMPLETE as m; set m['poc'] to 12345; expect TypeError to be raised by:
+        call evaluate(m); assert 'poc' in str(ctx.exception)."""
         m = copy.deepcopy(COMPLETE)
         m["poc"] = 12345
         with self.assertRaises(TypeError) as ctx:
@@ -409,21 +538,30 @@ class MalformedTypeTests(unittest.TestCase):
         self.assertIn("poc", str(ctx.exception))
 
     def test_object_section_as_string_rejected(self):
+        """Expect TypeError to be raised by: call evaluate({'design': 'should-be-an-object'}); assert
+        'design' in str(ctx.exception)."""
         with self.assertRaises(TypeError) as ctx:
             evaluate({"design": "should-be-an-object"})
         self.assertIn("design", str(ctx.exception))
 
     def test_list_field_as_object_rejected(self):
+        """Expect TypeError to be raised by: call evaluate({'criteria': {'name': 'sync-latency-bar'}});
+        assert 'criteria' in str(ctx.exception)."""
         with self.assertRaises(TypeError) as ctx:
             evaluate({"criteria": {"name": "sync-latency-bar"}})
         self.assertIn("criteria", str(ctx.exception))
 
     def test_list_entry_as_string_rejected(self):
+        """Expect TypeError to be raised by: call evaluate({'criteria': ['sync-latency-bar']}); assert
+        'criteria[0]' in str(ctx.exception)."""
         with self.assertRaises(TypeError) as ctx:
             evaluate({"criteria": ["sync-latency-bar"]})
         self.assertIn("criteria[0]", str(ctx.exception))
 
     def test_boolean_leaf_as_string_rejected(self):
+        """Work from a deep copy of COMPLETE as m; set m['design']['uncertainty_to_reduce_named'] to 'yes';
+        expect TypeError to be raised by: call evaluate(m); assert 'design.uncertainty_to_reduce_named'
+        in str(ctx.exception)."""
         m = copy.deepcopy(COMPLETE)
         m["design"]["uncertainty_to_reduce_named"] = "yes"
         with self.assertRaises(TypeError) as ctx:
@@ -432,6 +570,8 @@ class MalformedTypeTests(unittest.TestCase):
                       str(ctx.exception))
 
     def test_nested_list_entry_string_field_rejected(self):
+        """Work from a deep copy of COMPLETE as m; set m['criteria'][0]['name'] to 42; expect TypeError to
+        be raised by: call evaluate(m); assert 'criteria[0].name' in str(ctx.exception)."""
         m = copy.deepcopy(COMPLETE)
         m["criteria"][0]["name"] = 42
         with self.assertRaises(TypeError) as ctx:
@@ -439,6 +579,9 @@ class MalformedTypeTests(unittest.TestCase):
         self.assertIn("criteria[0].name", str(ctx.exception))
 
     def test_nested_list_entry_boolean_as_string_rejected(self):
+        """Work from a deep copy of COMPLETE as m; set m['criteria'][1]['condition_stated'] to 'true';
+        expect TypeError to be raised by: call evaluate(m); assert 'criteria[1].condition_stated' in
+        str(ctx.exception)."""
         m = copy.deepcopy(COMPLETE)
         m["criteria"][1]["condition_stated"] = "true"
         with self.assertRaises(TypeError) as ctx:
@@ -446,6 +589,8 @@ class MalformedTypeTests(unittest.TestCase):
         self.assertIn("criteria[1].condition_stated", str(ctx.exception))
 
     def test_date_field_as_number_rejected(self):
+        """Work from a deep copy of COMPLETE as m; set m['timebox']['start_date'] to 20270105; expect
+        TypeError to be raised by: call evaluate(m); assert 'timebox.start_date' in str(ctx.exception)."""
         m = copy.deepcopy(COMPLETE)
         m["timebox"]["start_date"] = 20270105
         with self.assertRaises(TypeError) as ctx:
@@ -453,6 +598,8 @@ class MalformedTypeTests(unittest.TestCase):
         self.assertIn("timebox.start_date", str(ctx.exception))
 
     def test_null_section_rejected(self):
+        """Work from a deep copy of COMPLETE as m; set m['red_lines'] to None; expect TypeError to be
+        raised by: call evaluate(m); assert 'red_lines' in str(ctx.exception)."""
         m = copy.deepcopy(COMPLETE)
         m["red_lines"] = None
         with self.assertRaises(TypeError) as ctx:

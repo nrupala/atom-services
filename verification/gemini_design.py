@@ -12,6 +12,9 @@ SYSTEM = ("You are an independent software tester. You did not build the "
           "for JSON — no markdown fences, no commentary.")
 
 def design_prompt(atom, contract, service_md):
+    """Return the Gemini test-design prompt for an atom: from its contract and SERVICE.md alone, design
+    exactly four cases (full-pass, violations, sparse, malformed) with the expected outcome, HTTP status
+    and failing checks for each, in the fixed JSON shape."""
     return f"""Design black-box test cases for a deterministic API atom, from its contract alone.
 
 ATOM: {atom}
@@ -67,6 +70,9 @@ Return JSON only, exactly this shape:
 ]}}"""
 
 def main():
+    """Generate black-box test cases for one atom: build the design prompt from its contract and
+    SERVICE.md, save it under verification/work/<atom>, run the Gemini lane, parse the JSON answer,
+    assert the four case kinds are present, save cases.json, and print the case ids."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--atom", required=True)
     a = ap.parse_args()

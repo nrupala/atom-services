@@ -66,6 +66,8 @@ const HELD_NO_TRACE = new Set([
 
 // ---- limits clause (same extraction as sync-limits.mjs) -----------
 const NEG = /\b(does not|do not|did not|never|no [a-z]+|not |cannot|refuses? to|without)\b/i;
+/** Strip inline markdown from a string: remove bold, italic and code-span markers, collapse runs of
+ * whitespace to single spaces, and trim. */
 function stripMd(s) {
   return s
     .replace(/\*\*([^*]+)\*\*/g, "$1")

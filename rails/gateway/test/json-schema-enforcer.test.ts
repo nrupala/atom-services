@@ -9,6 +9,8 @@ import { evaluate, stamp } from "../src/atoms/json-schema-enforcer.js";
 // Direct tests mirror the Python oracle suite
 // (services/json-schema-enforcer/tests/test_json_schema_enforcer.py).
 
+/** Evaluate a payload against a schema with the enforcer's evaluate() and return the result (test
+ * helper). */
 function run(payload: unknown, schema: unknown) {
   return evaluate({ payload, schema });
 }

@@ -54,6 +54,7 @@ FAILING = {
 }
 
 def set_nested(obj, dotted, value):
+    """Set a value inside a nested dict in place by a dotted path, creating intermediate dicts as needed."""
     parts = dotted.split(".")
     cur = obj
     for p in parts[:-1]:
@@ -61,6 +62,9 @@ def set_nested(obj, dotted, value):
     cur[parts[-1]] = value
 
 def unflatten(obj):
+    """Rebuild nested structures from flat dotted keys: recursively expand any dict key containing dots
+    into nested dicts, merging with existing dict values; lists are processed element-wise and scalars
+    returned as-is."""
     if isinstance(obj, list):
         return [unflatten(v) for v in obj]
     if not isinstance(obj, dict):
@@ -76,6 +80,10 @@ def unflatten(obj):
     return out
 
 def repair_full_pass(atom, fp):
+    """Repair a raw full-pass input so it is genuinely valid, returning (manifest, notes): unflatten dotted
+    keys, and apply the atom-specific fixes (for ml-project-framing-review, move the baseline fields
+    under baseline and declare the gated llm fields; for meaning-first-translation-with-tone-note, set
+    the sensitive booleans to their documented passing polarity)."""
     notes = []
     flat = any("." in k for k in fp)
     fp = unflatten(fp)
@@ -119,6 +127,9 @@ def repair_full_pass(atom, fp):
     return fp, notes
 
 def plant(atom, v):
+    """Plant the designed violations into a manifest for the named atom (per-atom field mutations: flipped
+    booleans, emptied strings, invalid enum values, duplicated names) and return the mutated manifest;
+    an atom without a plant design is returned unchanged."""
     if atom == "localization-readiness-review":
         v["externalization"]["hardcoded_ui_strings_present"] = True
         v["locales"][0]["direction"] = "sideways"
@@ -167,6 +178,9 @@ def plant(atom, v):
 
 def type_correct(expected):
     # type_violations reports the expected type as a label string.
+    """Return a type-correct replacement value for an expected type label: a string for "string" and "any",
+    True for "boolean", 1 for "number", an empty dict for "object", an empty list for "list", and None
+    for anything else."""
     if expected == "string": return "repaired"
     if expected == "boolean": return True
     if expected == "number": return 1
@@ -176,6 +190,8 @@ def type_correct(expected):
     return None
 
 def repair_malformed(atom, mal_in, spec):
+    """Repair a malformed input so it carries exactly one type violation: replace every violation after the
+    first with a type-correct value, assert exactly one violation remains, and return (input, notes)."""
     tv = validate_cases.type_violations(mal_in, spec, "")
     notes = []
     if len(tv) > 1:
@@ -189,6 +205,10 @@ def repair_malformed(atom, mal_in, spec):
     return mal_in, notes
 
 def main(atom):
+    """Second-generation case repair for one atom: repair the full-pass input and assert it is genuinely
+    valid, plant the designed violations and assert exactly the designed checks fail with none missing,
+    repair the malformed input to exactly one type violation, assemble and write the four cases, and
+    print the repairs with the final validation summary."""
     w = W.work(atom)
     raw = W.load_json(os.path.join(w, "cases-raw-gemini.json"))
     raw_report = W.load_json(os.path.join(w, "validation-raw.json"))

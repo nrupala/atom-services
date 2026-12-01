@@ -188,6 +188,9 @@ FAILURE_MODE_BOOL_FIELDS = (
 
 
 def _validate_value(value, spec, path):
+    """Validate one manifest value against its spec: "any" accepts every value; "string", "boolean" and
+    "number" check the JSON type; a list spec recurses per element and a dict spec recurses into fields.
+    Raises TypeError naming the dotted path on a type mismatch, and AssertionError on an unknown spec."""
     if spec == "any":
         return
     if spec == "string":
@@ -217,6 +220,8 @@ def _validate_value(value, spec, path):
 
 
 def _validate_fields(obj, spec, prefix):
+    """Validate every field of obj that is present against the spec dict, building dotted paths from
+    prefix; absent fields are skipped, since absence is missing evidence rather than a type error."""
     for field, field_spec in spec.items():
         if field not in obj:
             continue
@@ -226,10 +231,14 @@ def _validate_fields(obj, spec, prefix):
 
 
 def _validate_manifest(manifest):
+    """Validate the manifest's declared fields against MANIFEST_SPEC, raising ValueError on the first field
+    whose type does not match its spec."""
     _validate_fields(manifest, MANIFEST_SPEC, "")
 
 
 def _get(manifest, *path):
+    """Walk the manifest along the given key path, returning (value, True) when every key is found, or
+    (None, False) as soon as a key is absent or a non-dict value is met."""
     cur = manifest
     for key in path:
         if not isinstance(cur, dict) or key not in cur:
@@ -239,6 +248,8 @@ def _get(manifest, *path):
 
 
 def _check(results, section, name, value, present, ok, evidence):
+    """Append one check record to results: the status is "missing" when the field is absent, otherwise
+    "pass" or "fail" according to ok; the record carries the section, check name and evidence text."""
     if not present:
         status = "missing"
     else:
@@ -250,11 +261,15 @@ def _check(results, section, name, value, present, ok, evidence):
 
 
 def _bool_check(results, section, name, manifest, path, evidence):
+    """Record a check for the boolean manifest field at the given path: it passes only when the field is
+    present and exactly True, fails when present and not True, and is missing when absent."""
     value, present = _get(manifest, *path)
     _check(results, section, name, value, present, value is True, evidence)
 
 
 def _false_check(results, section, name, manifest, path, evidence):
+    """Record a check for the boolean manifest field at the given path: it passes only when the field is
+    present and exactly False, fails when present and not False, and is missing when absent."""
     value, present = _get(manifest, *path)
     _check(results, section, name, value, present, value is False,
            evidence)
@@ -269,12 +284,15 @@ def _fmt6(value):
 
 
 def _row_name(entry):
+    """Return the entry's name when the entry is a dict holding a string name, otherwise "unnamed"."""
     if isinstance(entry, dict) and isinstance(entry.get("name"), str):
         return entry["name"]
     return "unnamed"
 
 
 def _rows_state(manifest, key):
+    """Return (raw value, is_list, rows, count) for the manifest field named by key: rows is the list
+    itself or empty, and count is its length, or None when the field is absent or not a list."""
     rows_raw, has_rows = _get(manifest, key)
     is_list = has_rows and isinstance(rows_raw, list)
     rows = rows_raw if is_list else []
@@ -283,6 +301,8 @@ def _rows_state(manifest, key):
 
 
 def _without(rows, is_list, field):
+    """Return the names of the rows that declare the field but do not set it to True, or None when the rows
+    are not a list."""
     if not is_list:
         return None
     return [_row_name(c) for c in rows
@@ -291,6 +311,8 @@ def _without(rows, is_list, field):
 
 
 def _without_owner(rows, is_list):
+    """Return the names of the rows that declare an owner field which is not a non-empty string, or None
+    when the rows are not a list."""
     if not is_list:
         return None
     return [_row_name(c) for c in rows
@@ -300,6 +322,8 @@ def _without_owner(rows, is_list):
 
 
 def _coverage(rows, is_list, count, field):
+    """Return the fraction of rows whose given field is exactly True, or None when the rows are not a list
+    or the count is zero."""
     if not (is_list and count):
         return None
     return (sum(1 for c in rows
@@ -308,6 +332,8 @@ def _coverage(rows, is_list, count, field):
 
 
 def _owner_coverage(rows, is_list, count):
+    """Return the fraction of rows whose owner is a non-empty string, or None when the rows are not a list
+    or the count is zero."""
     if not (is_list and count):
         return None
     return (sum(1 for c in rows
@@ -318,6 +344,8 @@ def _owner_coverage(rows, is_list, count):
 
 
 def _duplicates(rows, is_list):
+    """Return the names that occur more than once among the rows, each reported once, or None when the rows
+    are not a list."""
     if not is_list:
         return None
     seen = []
@@ -333,6 +361,8 @@ def _duplicates(rows, is_list):
 
 def _row_bool_check(results, section, name, rows_raw, is_list, rows,
                     count, field, evidence):
+    """Record a check over a row set: present when the rows form a list and every row declares the field;
+    it passes when the count is positive and every row sets the field to True."""
     present = (
         is_list
         and all(isinstance(c, dict) and field in c for c in rows)
@@ -751,6 +781,9 @@ def stamp(verdict):
 
 
 def main(argv):
+    """CLI entry point: load the manifest JSON file named in argv, print the result as JSON followed by the
+    stamp line, and return 0 only when the result carries this service's passing verdict or status (1
+    otherwise, 2 on a usage error)."""
     if len(argv) != 2:
         print("usage: observability_and_runbook_design.py "
               "<manifest.json>", file=sys.stderr)

@@ -62,6 +62,8 @@ export interface Env extends GatewayEnv {
 
 const GATEWAY_VERSION = "1.1.0";
 
+/** Build a JSON Response with the given status (200 by default) and extra headers, setting the content
+ * type to application/json. */
 function json(data: unknown, status = 200, headers: Record<string, string> = {}): Response {
   return new Response(JSON.stringify(data), {
     status,

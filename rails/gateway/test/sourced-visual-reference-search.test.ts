@@ -7,6 +7,8 @@ import { fileURLToPath } from "node:url";
 import { evaluate, stamp } from "../src/atoms/sourced-visual-reference-search.js";
 import { FieldTypeError } from "../src/atoms/validate.js";
 
+/** Build a fully declared visual-reference result row for the given result id, image URL and licence
+ * status (test fixture builder). */
 function row(rid: string, url: string, licence = "reference_only_no_licence_stated") {
   return {
     result_id: rid,
@@ -57,10 +59,13 @@ const COMPLETE: Record<string, unknown> = {
     altered_image_passed_as_original_present: false },
 };
 
+/** Deep-copy a JSON-safe value via a JSON round-trip (test helper). */
 function clone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
 }
 
+/** Return the status of the named check in a verdict, or undefined when the check is absent (test
+ * helper). */
 function checkStatus(v: ReturnType<typeof evaluate>, name: string) {
   return v.checks.find((c) => c.check === name)?.status;
 }
@@ -324,6 +329,8 @@ test("test_non_object_manifest_rejected", () => {
   );
 });
 
+/** Build an assert.throws validator that accepts only a FieldTypeError whose field equals the given
+ * field name (test helper). */
 function fieldError(field: string) {
   return (err: unknown) =>
     err instanceof FieldTypeError && err.field === field;

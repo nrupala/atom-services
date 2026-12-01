@@ -30,11 +30,20 @@ export interface CallOutcome {
   body: Record<string, unknown>;
 }
 
+/** Return whether an atom is enabled: read the atom_enabled:<service> config value and treat anything
+ * other than "0" (including unset) as enabled. */
 async function atomEnabled(store: Store, serviceName: string): Promise<boolean> {
   const v = await store.getConfig(`atom_enabled:${serviceName}`);
   return v !== "0";
 }
 
+/** Execute one atom call for an authenticated key: enforce the key's scope for the atom (403
+ * scope_required), the atom's enabled flag (503 atom_disabled), and the per-key, per-atom minute and
+ * day rate limits (429 rate_limit); resolve the rate (internal keys run free; a D1 rate_override row
+ * wins over the contract rate for non-internal keys; an unset rate meters at zero), check the prepaid
+ * balance when priced (402 balance_exhausted), and run the atom (422 invalid_input on InputError, 500
+ * internal_error otherwise). On success, settle the charge idempotently by call id, append the usage
+ * record, log the call, and return the artifact with status 200. */
 export async function executeCall(
   store: Store,
   env: GatewayEnv,
@@ -164,13 +173,21 @@ export async function restCall(
 
 const MCP_PROTOCOL = "2025-06-18";
 
+/** Build a JSON-RPC 2.0 success envelope carrying the given id (null when absent) and result. */
 function rpcResult(id: unknown, result: unknown): Record<string, unknown> {
   return { jsonrpc: "2.0", id: id ?? null, result };
 }
+/** Build a JSON-RPC 2.0 error envelope carrying the given id (null when absent), error code and message. */
 function rpcError(id: unknown, code: number, message: string): Record<string, unknown> {
   return { jsonrpc: "2.0", id: id ?? null, error: { code, message } };
 }
 
+/** Serve MCP JSON-RPC traffic for one atom (a single message or a batch): resolve the atom (404 when
+ * unknown), require the master secret to be configured (500 otherwise), authenticate the bearer key
+ * (401) and check its scope for the atom (403), then dispatch initialize, ping, tools/list and
+ * tools/call. tools/call runs executeCall and returns the artifact as structured content, mapping
+ * failure statuses to JSON-RPC error codes; notifications are acknowledged with 202 and unknown methods
+ * answer -32601 method not found. */
 export async function mcpCall(
   store: Store,
   env: GatewayEnv,

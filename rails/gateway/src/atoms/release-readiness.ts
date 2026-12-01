@@ -78,12 +78,15 @@ export interface Verdict {
 // `\n` before `$` reproduces that; JS `$` alone would not.
 const SEMVER = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)\n?$/;
 
+/** Type guard mirroring Python dict semantics: true when the value is a non-null, non-array object. */
 function isPyDict(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 // Python number str(): JS String() differs on exponent padding
 // (Python "1e+07" vs JS "1e+7") and on inf/nan spellings.
+/** Render a number the way Python's str() does: "nan", "inf" and "-inf" spellings, and exponent notation
+ * with a signed exponent of at least two digits. */
 export function pyNumberStr(value: number): string {
   if (Number.isNaN(value)) return "nan";
   if (value === Infinity) return "inf";
@@ -98,6 +101,9 @@ export function pyNumberStr(value: number): string {
   return `${mantissa}e${sign}${digits}`;
 }
 
+/** Render a string as Python's repr(): single quotes by default (double quotes when the string contains
+ * a single quote but no double quote), with backslashes, the quote character, newline, carriage return,
+ * tab and control characters escaped. */
 function pyReprString(value: string): string {
   // Python repr() prefers single quotes, switching to double quotes when
   // the string contains a single quote but no double quote.
@@ -125,6 +131,8 @@ function pyReprString(value: string): string {
 }
 
 // Python repr() for JSON-shaped values.
+/** Render any JSON value as Python's repr(): None, True and False spellings, repr-rendered strings and
+ * numbers, and bracketed, comma-joined lists and dicts. */
 export function pyRepr(value: unknown): string {
   if (value === null || value === undefined) return "None";
   if (value === true) return "True";
@@ -145,12 +153,15 @@ export function pyRepr(value: unknown): string {
 
 // Python str() for JSON-shaped values: strings pass through unchanged,
 // everything else formats like repr() (str(list) == repr(list), etc.).
+/** Python str() rendering: a string passes through unchanged; every other value is rendered with pyRepr. */
 export function pyStr(value: unknown): string {
   if (typeof value === "string") return value;
   return pyRepr(value);
 }
 
 // Python truthiness for JSON-shaped values.
+/** Python truthiness for JSON values: null and undefined, false, 0, and empty strings, arrays and
+ * objects are falsy; everything else is truthy. */
 function pyTruthy(value: unknown): boolean {
   if (value === null || value === undefined) return false;
   if (typeof value === "boolean") return value;
@@ -161,6 +172,8 @@ function pyTruthy(value: unknown): boolean {
   return Boolean(value);
 }
 
+/** Walk the manifest along the given key path, returning [value, true] when every key exists, or [null,
+ * false] as soon as a key is absent or a non-object is met; mirrors the Python cores' _get helper. */
 function getPath(
   manifest: Record<string, unknown>,
   ...path: string[]

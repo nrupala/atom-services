@@ -61,10 +61,13 @@ const COMPLETE: Record<string, unknown> = {
                source_meaning_changed_in_adaptation_present: false },
 };
 
+/** Deep-copy a JSON-safe value via a JSON round-trip (test helper). */
 function clone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
 }
 
+/** Return the status of the named check in a verdict, or undefined when the check is absent (test
+ * helper). */
 function checkStatus(v: ReturnType<typeof evaluate>, name: string) {
   return v.checks.find((c) => c.check === name)?.status;
 }
@@ -325,6 +328,8 @@ test("test_non_object_manifest_rejected", () => {
   );
 });
 
+/** Build an assert.throws validator that accepts only a FieldTypeError whose field equals the given
+ * field name (test helper). */
 function fieldError(field: string) {
   return (err: unknown) =>
     err instanceof FieldTypeError && err.field === field;

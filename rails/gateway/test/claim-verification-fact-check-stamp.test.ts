@@ -7,6 +7,8 @@ import { fileURLToPath } from "node:url";
 import { evaluate, stamp } from "../src/atoms/claim-verification-fact-check-stamp.js";
 import { FieldTypeError } from "../src/atoms/validate.js";
 
+/** Build a fully declared claim fixture with the given id, applying any field overrides (test fixture
+ * builder). */
 function claim(cid: string, overrides: Record<string, unknown> = {}): Record<string, unknown> {
   return {
     id: cid, material: true, label: "verified",

@@ -17,6 +17,9 @@ SYSTEM = ("You are an independent software tester performing an "
 
 
 def main():
+    """Build an independent-recomputation prompt for one atom from its contract, SERVICE.md and recorded
+    full-pass and violations cases, save it under verification/work/<atom>, run the DeepSeek lane on it,
+    save the raw answer, and print the trailing AGREEMENT line."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--atom", required=True)
     a = ap.parse_args()

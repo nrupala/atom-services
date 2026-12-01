@@ -32,10 +32,13 @@ const SOUND: Record<string, unknown> = {
   evidence: { events_logged_denied_and_accepted: true, reviewed_on_change_and_incident: true },
 };
 
+/** Deep-copy a JSON-safe value via a JSON round-trip (test helper). */
 function clone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
 }
 
+/** Return the named check record from a verdict's checks list, or undefined when no check carries that
+ * name (test helper). */
 function checkOf(v: any, name: string) {
   return v.checks.find((c: any) => c.check === name);
 }
@@ -230,6 +233,8 @@ test("test_non_object_manifest_rejected", () => {
 // field present with the wrong JSON type raises FieldTypeError
 // naming the field — never a verdict over garbage.
 
+/** Build an assert.throws validator that accepts only a FieldTypeError whose field equals the given
+ * field name (test helper). */
 function fieldError(field: string) {
   return (err: unknown) =>
     err instanceof FieldTypeError && err.field === field;

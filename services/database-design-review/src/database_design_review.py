@@ -167,6 +167,9 @@ MANIFEST_SPEC = {
 
 
 def _validate_value(value, spec, path):
+    """Validate one manifest value against its spec: "any" accepts every value; "string", "boolean" and
+    "number" check the JSON type; a list spec recurses per element and a dict spec recurses into fields.
+    Raises ValueError naming the dotted path on a type mismatch, and AssertionError on an unknown spec."""
     if spec == "any":
         return
     if spec == "string":
@@ -196,6 +199,8 @@ def _validate_value(value, spec, path):
 
 
 def _validate_fields(obj, spec, prefix):
+    """Validate every field of obj that is present against the spec dict, building dotted paths from
+    prefix; absent fields are skipped, since absence is missing evidence rather than a type error."""
     for field, field_spec in spec.items():
         if field not in obj:
             continue
@@ -205,10 +210,14 @@ def _validate_fields(obj, spec, prefix):
 
 
 def _validate_manifest(manifest):
+    """Validate the manifest's declared fields against MANIFEST_SPEC, raising ValueError on the first field
+    whose type does not match its spec."""
     _validate_fields(manifest, MANIFEST_SPEC, "")
 
 
 def _get(manifest, *path):
+    """Walk the manifest along the given key path, returning (value, True) when every key is found, or
+    (None, False) as soon as a key is absent or a non-dict value is met."""
     cur = manifest
     for key in path:
         if not isinstance(cur, dict) or key not in cur:
@@ -218,6 +227,8 @@ def _get(manifest, *path):
 
 
 def _check(results, section, name, value, present, ok, evidence):
+    """Append one check record to results: the status is "missing" when the field is absent, otherwise
+    "pass" or "fail" according to ok; the record carries the section, check name and evidence text."""
     if not present:
         status = "missing"
     else:
@@ -229,11 +240,15 @@ def _check(results, section, name, value, present, ok, evidence):
 
 
 def _bool_check(results, section, name, manifest, path, evidence):
+    """Record a check for the boolean manifest field at the given path: it passes only when the field is
+    present and exactly True, fails when present and not True, and is missing when absent."""
     value, present = _get(manifest, *path)
     _check(results, section, name, value, present, value is True, evidence)
 
 
 def _false_check(results, section, name, manifest, path, evidence):
+    """Record a check for the boolean manifest field at the given path: it passes only when the field is
+    present and exactly False, fails when present and not False, and is missing when absent."""
     value, present = _get(manifest, *path)
     _check(results, section, name, value, present, value is False,
            evidence)
@@ -241,6 +256,9 @@ def _false_check(results, section, name, manifest, path, evidence):
 
 def _gated_bool_check(results, section, name, manifest, gate_path,
                       target_path, evidence, na_evidence):
+    """Record a gated boolean check: when the gate field at gate_path is present and truthy, the target
+    field must be present and exactly True; otherwise the check is recorded as not applicable with
+    na_evidence."""
     gate, has_gate = _get(manifest, *gate_path)
     target, has_target = _get(manifest, *target_path)
     if has_gate and gate:
@@ -260,12 +278,14 @@ def _fmt4(value):
 
 
 def _row_name(entry):
+    """Return the entry's name when the entry is a dict holding a string name, otherwise "unnamed"."""
     if isinstance(entry, dict) and isinstance(entry.get("name"), str):
         return entry["name"]
     return "unnamed"
 
 
 def _has_pk(entry):
+    """Return True when the entry is a dict whose primary_key is a non-empty string."""
     return (
         isinstance(entry, dict)
         and isinstance(entry.get("primary_key"), str)
@@ -308,6 +328,8 @@ def evaluate(manifest):
     )
 
     def _index_matches(pattern):
+        """Return True when the query pattern declares a non-empty supporting_index and the captured index
+        list holds an index with that name for the pattern's table."""
         if not isinstance(pattern, dict):
             return False
         supporting = pattern.get("supporting_index")
@@ -697,6 +719,9 @@ def stamp(verdict):
 
 
 def main(argv):
+    """CLI entry point: load the manifest JSON file named in argv, print the result as JSON followed by the
+    stamp line, and return 0 only when the result carries this service's passing verdict or status (1
+    otherwise, 2 on a usage error)."""
     if len(argv) != 2:
         print("usage: database_design_review.py <manifest.json>",
               file=sys.stderr)

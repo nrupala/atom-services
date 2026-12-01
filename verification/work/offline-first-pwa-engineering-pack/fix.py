@@ -25,6 +25,7 @@ EXPECTED_FAILING = ["app_shell_precached",
                     "silent_data_loss_refused"]
 
 def set_path(obj, path, value):
+    """Set the value at a dotted/bracketed path (for example "a.b[0].c") inside a nested dict/list structure, creating the key sequence from the path string."""
     parts = path.replace("]", "").split("[")
     keys = []
     for p in parts:
@@ -38,11 +39,13 @@ def set_path(obj, path, value):
     cur[keys[-1]] = value
 
 def spot_checks(oracle_out):
+    """Return the structured computed spot checks from an oracle output: every computed field, excluding the envelope/identity fields (service, atom_version, verdict, sections, checks, summary, stamp and the identity field)."""
     skip = {"service", "atom_version", "verdict", "sections", "checks",
             "summary", "stamp", IDENTITY}
     return {k: v for k, v in oracle_out.items() if k not in skip}
 
 def main():
+    """Driver: load this atom's raw Gemini-designed cases, validate them and write the raw validation report, rebuild the corrected case set (genuine full-pass, planted-violations, sparse and malformed cases), then write cases.json and corrections.json recording every design-time correction."""
     with open(os.path.join(W, "cases-raw-gemini.json")) as f:
         raw = json.load(f)
     raw_report = validate_cases.validate(ATOM, raw)

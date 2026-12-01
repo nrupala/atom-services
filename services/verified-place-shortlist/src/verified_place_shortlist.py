@@ -222,6 +222,9 @@ MANIFEST_SPEC = {
 
 
 def _validate_value(value, spec, path):
+    """Validate one manifest value against its spec: "any" accepts every value; "string", "boolean" and
+    "number" check the JSON type; a list spec recurses per element and a dict spec recurses into fields.
+    Raises TypeError naming the dotted path on a type mismatch, and AssertionError on an unknown spec."""
     if spec == "any":
         return
     if spec == "string":
@@ -251,6 +254,8 @@ def _validate_value(value, spec, path):
 
 
 def _validate_fields(obj, spec, prefix):
+    """Validate every field of obj that is present against the spec dict, building dotted paths from
+    prefix; absent fields are skipped, since absence is missing evidence rather than a type error."""
     for field, field_spec in spec.items():
         if field not in obj:
             continue
@@ -260,10 +265,14 @@ def _validate_fields(obj, spec, prefix):
 
 
 def _validate_manifest(manifest):
+    """Validate the manifest's declared fields against MANIFEST_SPEC, raising ValueError on the first field
+    whose type does not match its spec."""
     _validate_fields(manifest, MANIFEST_SPEC, "")
 
 
 def _get(manifest, *path):
+    """Walk the manifest along the given key path, returning (value, True) when every key is found, or
+    (None, False) as soon as a key is absent or a non-dict value is met."""
     cur = manifest
     for key in path:
         if not isinstance(cur, dict) or key not in cur:
@@ -273,6 +282,8 @@ def _get(manifest, *path):
 
 
 def _check(results, section, name, value, present, ok, evidence):
+    """Append one check record to results: the status is "missing" when the field is absent, otherwise
+    "pass" or "fail" according to ok; the record carries the section, check name and evidence text."""
     if not present:
         status = "missing"
     else:
@@ -284,11 +295,15 @@ def _check(results, section, name, value, present, ok, evidence):
 
 
 def _bool_check(results, section, name, manifest, path, evidence):
+    """Record a check for the boolean manifest field at the given path: it passes only when the field is
+    present and exactly True, fails when present and not True, and is missing when absent."""
     value, present = _get(manifest, *path)
     _check(results, section, name, value, present, value is True, evidence)
 
 
 def _false_check(results, section, name, manifest, path, evidence):
+    """Record a check for the boolean manifest field at the given path: it passes only when the field is
+    present and exactly False, fails when present and not False, and is missing when absent."""
     value, present = _get(manifest, *path)
     _check(results, section, name, value, present, value is False,
            evidence)
@@ -296,6 +311,9 @@ def _false_check(results, section, name, manifest, path, evidence):
 
 def _gated_bool_check(results, section, name, manifest, gate_path,
                       target_path, evidence, na_evidence):
+    """Record a gated boolean check: when the gate field at gate_path is present and truthy, the target
+    field must be present and exactly True; otherwise the check is recorded as not applicable with
+    na_evidence."""
     gate, has_gate = _get(manifest, *gate_path)
     target, has_target = _get(manifest, *target_path)
     if has_gate and gate:
@@ -315,25 +333,31 @@ def _fmt6(value):
 
 
 def _has(entry, field):
+    """Return True when the entry is a dict holding the given field."""
     return isinstance(entry, dict) and field in entry
 
 
 def _nonempty_str(value):
+    """Return True when the value is a string with at least one character."""
     return isinstance(value, str) and len(value) > 0
 
 
 def _is_number(value):
+    """Return True when the value is an int or float but not a bool, since JSON booleans must not count as
+    numbers."""
     return (isinstance(value, (int, float))
             and not isinstance(value, bool))
 
 
 def _row_name(entry, field):
+    """Return the entry's value for the given field when it is a string, otherwise "unnamed"."""
     if isinstance(entry, dict) and isinstance(entry.get(field), str):
         return entry[field]
     return "unnamed"
 
 
 def _duplicates(rows, field):
+    """Return the values of the given field that occur more than once among the rows, each reported once."""
     seen = []
     dups = []
     for c in rows:
@@ -346,6 +370,8 @@ def _duplicates(rows, field):
 
 
 def _ids(rows, field):
+    """Return the rows' values for the given field, keeping only dict rows whose value for the field is a
+    string."""
     return [c[field] for c in rows
             if isinstance(c, dict) and isinstance(c.get(field), str)]
 
@@ -422,12 +448,15 @@ def evaluate(manifest):
         if crit_is_list else None)
 
     def _met_ids(c):
+        """Return the candidate's criterion_ids_met filtered to strings, or None when it is not a list."""
         met = c.get("criterion_ids_met") if isinstance(c, dict) else None
         if not isinstance(met, list):
             return None
         return [m for m in met if isinstance(m, str)]
 
     def _meets_all(c):
+        """Return True when the candidate's met criterion ids are duplicate-free and cover every known
+        criterion id."""
         met = _met_ids(c)
         if met is None:
             return False
@@ -435,6 +464,8 @@ def evaluate(manifest):
                 and all(cid in met for cid in criterion_ids))
 
     def _has_extra(c):
+        """Return True when the candidate claims a met criterion id that is outside the known criterion
+        ids."""
         met = _met_ids(c)
         if met is None:
             return False
@@ -478,14 +509,19 @@ def evaluate(manifest):
         if places_is_list and places_count > 0 else None)
 
     def _row_bool_present(field):
+        """Return True when the places form a list and every place row declares the given field."""
         return places_is_list and all(_has(c, field) for c in place_rows)
 
     def _row_bool_all_true(field):
+        """Return True when the places form a list and every place row sets the given field to exactly
+        True."""
         return places_is_list and all(
             isinstance(c, dict) and c.get(field) is True
             for c in place_rows)
 
     def _row_field_present(field):
+        """Return True when the places form a list and every place row declares the given field (delegates
+        to _row_bool_present)."""
         return _row_bool_present(field)
 
     # ---- Section 1: constraints_and_criteria ----
@@ -888,6 +924,9 @@ def stamp(verdict):
 
 
 def main(argv):
+    """CLI entry point: load the manifest JSON file named in argv, print the result as JSON followed by the
+    stamp line, and return 0 only when the result carries this service's passing verdict or status (1
+    otherwise, 2 on a usage error)."""
     if len(argv) != 2:
         print("usage: verified_place_shortlist.py "
               "<manifest.json>", file=sys.stderr)

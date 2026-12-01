@@ -43,6 +43,7 @@ SPARSE_INPUT = {"service_name": "minimal-service"}
 
 
 def set_path(obj, path, value):
+    """Set the value at a dotted/bracketed path (for example "a.b[0].c") inside a nested dict/list structure, creating the key sequence from the path string."""
     parts = path.replace("]", "").split("[")
     keys = []
     for p in parts:
@@ -57,12 +58,14 @@ def set_path(obj, path, value):
 
 
 def spot_checks(oracle_out):
+    """Return the structured computed spot checks from an oracle output: every computed field, excluding the envelope/identity fields (service, atom_version, verdict, sections, checks, summary, stamp and the identity field)."""
     skip = {"service", "atom_version", "verdict", "sections", "checks",
             "summary", "stamp", IDENTITY}
     return {k: v for k, v in oracle_out.items() if k not in skip}
 
 
 def rule_class(rule):
+    """Return the correction class label for a validation rule id, chosen by its R1/R2/R3/R4 prefix."""
     if rule.startswith("R1"):
         return "R1 check-register"
     if rule.startswith("R2"):
@@ -75,6 +78,7 @@ def rule_class(rule):
 
 
 def main():
+    """Driver: load this atom's raw Gemini-designed cases, validate them and write the raw validation report, rebuild the corrected case set (genuine full-pass, planted-violations, sparse and malformed cases), then write cases.json and corrections.json recording every design-time correction."""
     with open(os.path.join(WORK, "cases-raw-gemini.json")) as f:
         raw = json.load(f)
     raw_report = validate_cases.validate(ATOM, raw)

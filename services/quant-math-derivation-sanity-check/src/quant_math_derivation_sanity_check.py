@@ -171,6 +171,9 @@ MANIFEST_SPEC = {
 
 
 def _validate_value(value, spec, path):
+    """Validate one manifest value against its spec: "any" accepts every value; "string", "boolean" and
+    "number" check the JSON type; a list spec recurses per element and a dict spec recurses into fields.
+    Raises TypeError naming the dotted path on a type mismatch, and AssertionError on an unknown spec."""
     if spec == "any":
         return
     if spec == "string":
@@ -200,6 +203,8 @@ def _validate_value(value, spec, path):
 
 
 def _validate_fields(obj, spec, prefix):
+    """Validate every field of obj that is present against the spec dict, building dotted paths from
+    prefix; absent fields are skipped, since absence is missing evidence rather than a type error."""
     for field, field_spec in spec.items():
         if field not in obj:
             continue
@@ -209,10 +214,14 @@ def _validate_fields(obj, spec, prefix):
 
 
 def _validate_manifest(manifest):
+    """Validate the manifest's declared fields against MANIFEST_SPEC, raising ValueError on the first field
+    whose type does not match its spec."""
     _validate_fields(manifest, MANIFEST_SPEC, "")
 
 
 def _get(manifest, *path):
+    """Walk the manifest along the given key path, returning (value, True) when every key is found, or
+    (None, False) as soon as a key is absent or a non-dict value is met."""
     cur = manifest
     for key in path:
         if not isinstance(cur, dict) or key not in cur:
@@ -222,6 +231,8 @@ def _get(manifest, *path):
 
 
 def _check(results, section, name, value, present, ok, evidence):
+    """Append one check record to results: the status is "missing" when the field is absent, otherwise
+    "pass" or "fail" according to ok; the record carries the section, check name and evidence text."""
     if not present:
         status = "missing"
     else:
@@ -233,11 +244,15 @@ def _check(results, section, name, value, present, ok, evidence):
 
 
 def _bool_check(results, section, name, manifest, path, evidence):
+    """Record a check for the boolean manifest field at the given path: it passes only when the field is
+    present and exactly True, fails when present and not True, and is missing when absent."""
     value, present = _get(manifest, *path)
     _check(results, section, name, value, present, value is True, evidence)
 
 
 def _false_check(results, section, name, manifest, path, evidence):
+    """Record a check for the boolean manifest field at the given path: it passes only when the field is
+    present and exactly False, fails when present and not False, and is missing when absent."""
     value, present = _get(manifest, *path)
     _check(results, section, name, value, present, value is False,
            evidence)
@@ -264,20 +279,25 @@ def _values_match(a, b):
 
 
 def _is_number(value):
+    """Return True when the value is an int or float but not a bool, since JSON booleans must not count as
+    numbers."""
     return isinstance(value, (int, float)) and not isinstance(value, bool)
 
 
 def _row_name(entry):
+    """Return the entry's step_id when the entry is a dict holding a string step_id, otherwise "unnamed"."""
     if isinstance(entry, dict) and isinstance(entry.get("step_id"), str):
         return entry["step_id"]
     return "unnamed"
 
 
 def _has(entry, field):
+    """Return True when the entry is a dict holding the given field."""
     return isinstance(entry, dict) and field in entry
 
 
 def _nonempty_str(value):
+    """Return True when the value is a string with at least one character."""
     return isinstance(value, str) and len(value) > 0
 
 
@@ -327,6 +347,8 @@ def _expected_result_unit(entry):
 
 
 def _step_complete_for_arithmetic(entry):
+    """Return True when the derivation step declares an operation, both operands and a declared result,
+    with both operands and the declared result numeric."""
     return (
         _has(entry, "operation") and _has(entry, "operand_a")
         and _has(entry, "operand_b") and _has(entry, "declared_result")
@@ -337,6 +359,8 @@ def _step_complete_for_arithmetic(entry):
 
 
 def _step_complete_for_units(entry):
+    """Return True when the derivation step declares an operation and non-empty unit strings for both
+    operands and the declared result."""
     return (
         _has(entry, "operation")
         and _nonempty_str(entry.get("operand_a_unit"))
@@ -346,6 +370,8 @@ def _step_complete_for_units(entry):
 
 
 def _step_arithmetic_matches(entry):
+    """Return True when the step is complete for arithmetic and its recomputed result matches the declared
+    result; False when the step is incomplete or the recomputation is undefined."""
     if not _step_complete_for_arithmetic(entry):
         return False
     recomputed = _recompute(entry)
@@ -355,6 +381,8 @@ def _step_arithmetic_matches(entry):
 
 
 def _step_unit_matches(entry):
+    """Return True when the step is complete for units and its declared result unit equals the expected
+    result unit; False when the step is incomplete or the expected unit is undefined."""
     if not _step_complete_for_units(entry):
         return False
     expected = _expected_result_unit(entry)
@@ -740,6 +768,9 @@ def stamp(verdict):
 
 
 def main(argv):
+    """CLI entry point: load the manifest JSON file named in argv, print the result as JSON followed by the
+    stamp line, and return 0 only when the result carries this service's passing verdict or status (1
+    otherwise, 2 on a usage error)."""
     if len(argv) != 2:
         print("usage: quant_math_derivation_sanity_check.py "
               "<manifest.json>", file=sys.stderr)

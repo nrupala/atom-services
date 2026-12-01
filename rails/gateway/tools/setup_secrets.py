@@ -31,11 +31,15 @@ ATOM_SCOPE = "release_readiness_verdict"
 
 
 def iso_now() -> str:
+    """Return the current UTC time formatted as an ISO-8601 timestamp with millisecond precision and a Z
+    suffix."""
     now = datetime.now(timezone.utc)
     return now.strftime("%Y-%m-%dT%H:%M:%S.") + f"{now.microsecond // 1000:03d}Z"
 
 
 def put_secret(name: str, value: str) -> None:
+    """Place a Worker secret by piping the value to cf_infra.py put-secret for the gateway script; exits
+    with the subprocess output when the placement fails."""
     proc = subprocess.run(
         [sys.executable, CF_INFRA, "put-secret", SCRIPT, name],
         input=value, capture_output=True, text=True,
@@ -46,6 +50,8 @@ def put_secret(name: str, value: str) -> None:
 
 
 def d1(sql: str, uuid: str) -> None:
+    """Run SQL against the D1 database through cf_infra.py d1-query; exits when the call fails or the
+    response reports success as False."""
     proc = subprocess.run(
         [sys.executable, CF_INFRA, "d1-query", uuid, sql],
         capture_output=True, text=True,
@@ -58,6 +64,10 @@ def d1(sql: str, uuid: str) -> None:
 
 
 def main() -> None:
+    """Provision the gateway internal account: generate a master secret and place it as
+    ATOMS_MASTER_SECRET, derive the internal API key and its fingerprint by HMAC, insert the internal
+    user, balance, gateway key and scope rows into D1, and write the internal key to /tmp/atoms-
+    internal-key.txt with mode 0600."""
     uuid = sys.argv[1]
     master = secrets.token_hex(32)
     put_secret("ATOMS_MASTER_SECRET", master)

@@ -8,6 +8,7 @@ import { evaluate, stamp } from "../src/atoms/link-rot-scan-and-notarized-archiv
 import { FieldTypeError } from "../src/atoms/validate.js";
 
 // The SOUND manifest, copied from the Python VerdictTests oracle.
+/** Build a fully declared, sound link fixture, applying any field overrides (test fixture builder). */
 function link(overrides: Record<string, unknown> = {}): Record<string, unknown> {
   return {
     id: "L1",

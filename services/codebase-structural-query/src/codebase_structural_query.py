@@ -42,6 +42,8 @@ INTENTS = (
 
 
 def _get(manifest, *path):
+    """Walk the manifest along the given key path, returning (value, True) when every key is found, or
+    (None, False) as soon as a key is absent or a non-dict value is met."""
     cur = manifest
     for key in path:
         if not isinstance(cur, dict) or key not in cur:
@@ -51,6 +53,9 @@ def _get(manifest, *path):
 
 
 def _load_graph(manifest):
+    """Parse and normalise the manifest's graph: raise ValueError when graph is not an object or
+    nodes/edges are not lists; drop malformed, duplicate and dangling entries; default missing kinds to
+    "unknown"; sort the edges; and return (nodes, edges) with nodes mapping each id to its kind."""
     graph, has_graph = _get(manifest, "graph")
     if not has_graph or not isinstance(graph, dict):
         raise ValueError("graph must be an object with nodes and edges")
@@ -96,6 +101,8 @@ def _load_graph(manifest):
 
 
 def _adjacency(edges, reverse=False):
+    """Build an adjacency map from the edge list: each source node maps to its sorted list of (destination,
+    kind) pairs; with reverse=True the edge direction is flipped."""
     adj = {}
     for edge in edges:
         src, dst = (edge["to"], edge["from"]) if reverse \
@@ -107,6 +114,8 @@ def _adjacency(edges, reverse=False):
 
 
 def _reachable(adj, start):
+    """Return the set of nodes reachable from start by breadth-first traversal of the adjacency map,
+    excluding start itself."""
     seen = set()
     queue = deque([start])
     while queue:
@@ -120,6 +129,8 @@ def _reachable(adj, start):
 
 
 def _shortest_path(adj, start, goal):
+    """Return a shortest path from start to goal as a list of {from, to, kind} hops found by breadth-first
+    search; an empty list when start equals goal, and None when no path exists."""
     if start == goal:
         return []
     prev = {start: None}
@@ -144,6 +155,7 @@ def _shortest_path(adj, start, goal):
 
 
 def _by_kind(nodes, node_ids):
+    """Count the given node ids by kind and return a dict of kind to count with the kinds in sorted order."""
     counts = {}
     for node_id in sorted(node_ids):
         kind = nodes[node_id]
@@ -280,6 +292,8 @@ def stamp(verdict):
 
 
 def main(argv):
+    """CLI entry point: load the query JSON file named in argv, print the result as JSON followed by the
+    stamp line, and return 0 only when the result status is "ok" (1 otherwise, 2 on a usage error)."""
     if len(argv) != 2:
         print("usage: codebase_structural_query.py <query.json>",
               file=sys.stderr)

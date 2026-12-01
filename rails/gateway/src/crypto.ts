@@ -7,10 +7,12 @@
 
 const enc = new TextEncoder();
 
+/** Render bytes as a lower-case hex string, two digits per byte. */
 export function bytesToHex(bytes: Uint8Array): string {
   return [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
+/** Parse a hex string into bytes, two hex digits per byte. */
 export function hexToBytes(hex: string): Uint8Array {
   const out = new Uint8Array(hex.length / 2);
   for (let i = 0; i < out.length; i++) {
@@ -19,12 +21,16 @@ export function hexToBytes(hex: string): Uint8Array {
   return out;
 }
 
+/** Return the SHA-256 digest of the data (a string is UTF-8 encoded first) as a hex string, computed
+ * with WebCrypto. */
 export async function sha256Hex(data: Uint8Array | string): Promise<string> {
   const buf = typeof data === "string" ? enc.encode(data) : data;
   const digest = await crypto.subtle.digest("SHA-256", buf as BufferSource);
   return bytesToHex(new Uint8Array(digest));
 }
 
+/** Return the HMAC-SHA256 of the message under the secret as a hex string, computed with WebCrypto using
+ * a non-extractable signing key. */
 export async function hmacSha256Hex(secret: string, message: string): Promise<string> {
   const key = await crypto.subtle.importKey(
     "raw",
@@ -50,6 +56,8 @@ export function timingSafeEqual(a: string, b: string): boolean {
   return diff === 0;
 }
 
+/** Return a URL-safe base64 token built from the given number of cryptographically random bytes (32 by
+ * default), with padding removed. */
 export function randomToken(bytes = 32): string {
   const raw = crypto.getRandomValues(new Uint8Array(bytes));
   let bin = "";

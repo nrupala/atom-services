@@ -107,6 +107,8 @@ _IRR_BISECTION_STEPS = 200
 
 
 def _is_num(value):
+    """Return True when the value is a finite int or float, excluding bools and non-finite values such as
+    NaN and the infinities."""
     return isinstance(value, (int, float)) \
         and not isinstance(value, bool) and math.isfinite(value)
 
@@ -126,6 +128,8 @@ def _fmt(x):
 
 
 def _get(manifest, *path):
+    """Walk the manifest along the given key path, returning (value, True) when every key is found, or
+    (None, False) as soon as a key is absent or a non-dict value is met."""
     cur = manifest
     for key in path:
         if not isinstance(cur, dict) or key not in cur:
@@ -135,6 +139,7 @@ def _get(manifest, *path):
 
 
 def _str_or_none(value):
+    """Return the value when it is a string, otherwise None."""
     return value if isinstance(value, str) else None
 
 
@@ -172,6 +177,9 @@ _LIST_FIELDS = (
 
 
 def _validate_value(value, spec, path):
+    """Validate one manifest value against its MANIFEST_SPEC entry: a type name ("string", "boolean" or
+    "number"), a one-element list spec applied to each element, or a nested field-spec dict applied via
+    _validate_fields. Raises ValueError naming the dotted path when the value's type does not match."""
     if spec == "string":
         if not isinstance(value, str):
             raise ValueError(f"{path} must be a string")
@@ -193,6 +201,8 @@ def _validate_value(value, spec, path):
 
 
 def _validate_fields(obj, spec, prefix):
+    """Validate every field of obj that is present against the spec dict, building dotted paths from
+    prefix; absent fields are skipped, since absence is missing evidence rather than a type error."""
     for field, fspec in spec.items():
         if field not in obj:
             continue
@@ -201,6 +211,8 @@ def _validate_fields(obj, spec, prefix):
 
 
 def _validate_manifest(manifest):
+    """Validate the manifest against MANIFEST_SPEC, then raise ValueError when any declared _LIST_FIELDS
+    field is present but not a list."""
     _validate_fields(manifest, MANIFEST_SPEC, "")
     for field in _LIST_FIELDS:
         if field in manifest and not isinstance(manifest[field], list):
@@ -222,6 +234,7 @@ def _valid_series(raw):
 
 
 def _mean(values):
+    """Return the arithmetic mean of the values: their sum divided by their count."""
     total = 0.0
     for v in values:
         total += v
@@ -237,6 +250,9 @@ def _pow_int(base, exp):
 
 
 def _irr_residual(beginning, flows, final, rate):
+    """Return the IRR residual of the cash-flow series at the given rate: the beginning balance and each
+    flow compounded forward to the final period, minus the final balance; the residual is zero at the
+    true IRR."""
     n = len(flows)
     p = 1.0 + rate
     total = beginning * _pow_int(p, n)
@@ -246,6 +262,7 @@ def _irr_residual(beginning, flows, final, rate):
 
 
 def _sign_change(a, b):
+    """Return True when the two values have strictly opposite signs (one negative, the other positive)."""
     return (a < 0 and b > 0) or (a > 0 and b < 0)
 
 
@@ -759,6 +776,9 @@ def stamp(verdict):
 
 
 def main(argv):
+    """CLI entry point: load the manifest JSON file named in argv, print the result as JSON followed by the
+    stamp line, and return 0 only when the result carries this service's passing verdict or status (1
+    otherwise, 2 on a usage error)."""
     if len(argv) != 2:
         print("usage: reconciled_portfolio_performance_report.py "
               "<manifest.json>", file=sys.stderr)

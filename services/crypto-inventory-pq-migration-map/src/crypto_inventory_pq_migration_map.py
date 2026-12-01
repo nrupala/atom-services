@@ -112,6 +112,9 @@ MANIFEST_SPEC = {
 
 
 def _validate_value(value, spec, path):
+    """Validate one manifest value against its spec: "any" accepts every value; "string", "boolean" and
+    "number" check the JSON type; a list spec recurses per element and a dict spec recurses into fields.
+    Raises ValueError naming the dotted path on a type mismatch, and AssertionError on an unknown spec."""
     if spec == "any":
         return
     if spec == "string":
@@ -141,6 +144,8 @@ def _validate_value(value, spec, path):
 
 
 def _validate_fields(obj, spec, prefix):
+    """Validate every field of obj that is present against the spec dict, building dotted paths from
+    prefix; absent fields are skipped, since absence is missing evidence rather than a type error."""
     for field, field_spec in spec.items():
         if field not in obj:
             continue
@@ -150,10 +155,14 @@ def _validate_fields(obj, spec, prefix):
 
 
 def _validate_manifest(manifest):
+    """Validate the manifest's declared fields against MANIFEST_SPEC, raising ValueError on the first field
+    whose type does not match its spec."""
     _validate_fields(manifest, MANIFEST_SPEC, "")
 
 
 def _get(manifest, *path):
+    """Walk the manifest along the given key path, returning (value, True) when every key is found, or
+    (None, False) as soon as a key is absent or a non-dict value is met."""
     cur = manifest
     for key in path:
         if not isinstance(cur, dict) or key not in cur:
@@ -163,10 +172,12 @@ def _get(manifest, *path):
 
 
 def _str_or_none(value):
+    """Return the value when it is a string, otherwise None."""
     return value if isinstance(value, str) else None
 
 
 def _number_or_none(value):
+    """Return the value when it is an int or float but not a bool, otherwise None."""
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         return None
     return value
@@ -294,6 +305,8 @@ def evaluate(manifest):
         return result
 
     def _sort_key(item):
+        """Sort key for migration rows: by classification group order, rows with a shelf life before those
+        without, longer shelf life first, then the original index so the sort is stable."""
         index, row = item
         shelf = row["shelf_life_years"]
         return (
@@ -341,6 +354,9 @@ def stamp(verdict):
 
 
 def main(argv):
+    """CLI entry point: load the manifest JSON file named in argv, print the result as JSON followed by the
+    stamp line, and return 0 only when the result carries this service's passing verdict or status (1
+    otherwise, 2 on a usage error)."""
     if len(argv) != 2:
         print("usage: crypto_inventory_pq_migration_map.py "
               "<manifest.json>", file=sys.stderr)

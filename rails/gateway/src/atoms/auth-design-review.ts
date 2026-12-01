@@ -104,10 +104,13 @@ export interface Verdict {
   summary: string;
 }
 
+/** Type guard mirroring Python dict semantics: true when the value is a non-null, non-array object. */
 function isPyDict(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+/** Python truthiness for JSON values: null and undefined, false, 0, and empty strings, arrays and
+ * objects are falsy; everything else is truthy. */
 function pyTruthy(value: unknown): boolean {
   if (value === null || value === undefined) return false;
   if (typeof value === "boolean") return value;
@@ -118,6 +121,8 @@ function pyTruthy(value: unknown): boolean {
   return Boolean(value);
 }
 
+/** Walk the manifest along the given key path, returning [value, true] when every key exists, or [null,
+ * false] as soon as a key is absent or a non-object is met; mirrors the Python cores' _get helper. */
 function getPath(
   manifest: Record<string, unknown>,
   ...path: string[]

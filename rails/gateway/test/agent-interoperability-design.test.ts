@@ -55,10 +55,12 @@ const SOUND: Record<string, unknown> = {
                secrets_or_private_data_in_messages_by_default: false },
 };
 
+/** Deep-copy a JSON-safe value via a JSON round-trip (test helper). */
 function clone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
 }
 
+/** Return the status of the named check in a verdict, asserting that the check exists (test helper). */
 function checkStatus(v: ReturnType<typeof evaluate>, name: string): string {
   const found = v.checks.find((r) => r.check === name);
   assert.ok(found, `no check named ${name}`);
@@ -356,6 +358,8 @@ test("test_non_object_manifest_rejected", () => {
 // ---- F1 regression: malformed field types — the Python
 // MalformedTypeTests, ported.
 
+/** Build an assert.throws validator that accepts only a FieldTypeError whose field equals the given
+ * field name (test helper). */
 function fieldError(field: string) {
   return (err: unknown) =>
     err instanceof FieldTypeError && err.field === field;

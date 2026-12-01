@@ -50,15 +50,18 @@ const PARAMS: Record<string, unknown> = {
   periods_per_year: 12, risk_free_per_period: 0.001, var_confidence: 0.95,
 };
 
+/** Deep-copy a JSON-safe value via a JSON round-trip (test helper). */
 function clone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
 }
 
+/** Return a copy of the manifest with the shared PARAMS fields merged over it (test helper). */
 function withParams(manifest: Record<string, unknown>): Record<string, unknown> {
   return { ...manifest, ...PARAMS };
 }
 
 type Section = Record<string, unknown>;
+/** Return the named section object of a verdict (test helper). */
 const sec = (v: ReturnType<typeof evaluate>, name: string): Section =>
   v[name as keyof typeof v] as Section;
 
@@ -429,6 +432,8 @@ test("test_non_object_manifest_rejected", () => {
 // see MANIFEST_SPEC; the containers and the scalar fields are
 // what this block pins.)
 
+/** Build an assert.throws validator that accepts only a FieldTypeError whose field equals the given
+ * field name (test helper). */
 function fieldError(field: string) {
   return (err: unknown) =>
     err instanceof FieldTypeError && err.field === field;

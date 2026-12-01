@@ -28,11 +28,13 @@ const SIMPLE: Record<string, unknown> = {
   external_flows: [0, 0],
 };
 
+/** Deep-copy a JSON-safe value via a JSON round-trip (test helper). */
 function clone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
 }
 
 type Section = Record<string, unknown>;
+/** Return the named section object of a verdict (test helper). */
 const sec = (v: ReturnType<typeof evaluate>, name: string): Section =>
   v[name as keyof typeof v] as Section;
 
@@ -307,6 +309,8 @@ test("test_non_object_manifest_rejected", () => {
 // container-validated only: their entries are documented counted
 // gaps, never rejections.
 
+/** Build an assert.throws validator that accepts only a FieldTypeError whose field equals the given
+ * field name (test helper). */
 function fieldError(field: string) {
   return (err: unknown) =>
     err instanceof FieldTypeError && err.field === field;

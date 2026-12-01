@@ -48,6 +48,8 @@ export async function isAtomDisabled(store: Store, serviceName: string): Promise
   return (await store.getConfig(`atom_enabled:${serviceName}`)) === "0";
 }
 
+/** Return the subset of the given service names that are disabled, checking each atom's enabled flag in
+ * parallel. */
 export async function disabledAtoms(store: Store, serviceNames: string[]): Promise<Set<string>> {
   const flags = await Promise.all(
     serviceNames.map(async (name) => [name, await isAtomDisabled(store, name)] as const)

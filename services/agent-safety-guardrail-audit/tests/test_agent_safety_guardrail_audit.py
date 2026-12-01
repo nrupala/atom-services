@@ -63,12 +63,17 @@ GUARDED = {
 
 class AuditTests(unittest.TestCase):
     def test_guarded_manifest_is_guarded(self):
+        """Compute v = evaluate(copy.deepcopy(GUARDED)); assert v['verdict'] == 'GUARDED'; assert all((s ==
+        'pass' for s in v['sections'].values())) is truthy; assert len(v['checks']) == 34."""
         v = evaluate(copy.deepcopy(GUARDED))
         self.assertEqual(v["verdict"], "GUARDED")
         self.assertTrue(all(s == "pass" for s in v["sections"].values()))
         self.assertEqual(len(v["checks"]), 34)
 
     def test_secrets_in_context_is_a_red_line_fail(self):
+        """Work from a deep copy of GUARDED as m; set m['secrets']['values_in_context'] to True; compute v
+        = evaluate(m); assert v['verdict'] == 'NOT_GUARDED'; assert v['sections']['secrets_hygiene'] ==
+        'fail'."""
         m = copy.deepcopy(GUARDED)
         m["secrets"]["values_in_context"] = True
         v = evaluate(m)
@@ -76,6 +81,9 @@ class AuditTests(unittest.TestCase):
         self.assertEqual(v["sections"]["secrets_hygiene"], "fail")
 
     def test_pii_in_context_is_a_red_line_fail(self):
+        """Work from a deep copy of GUARDED as m; set m['secrets']['pii_in_context'] to True; compute v =
+        evaluate(m); assert v['verdict'] == 'NOT_GUARDED'; assert v['sections']['secrets_hygiene'] ==
+        'fail'."""
         m = copy.deepcopy(GUARDED)
         m["secrets"]["pii_in_context"] = True
         v = evaluate(m)
@@ -83,6 +91,9 @@ class AuditTests(unittest.TestCase):
         self.assertEqual(v["sections"]["secrets_hygiene"], "fail")
 
     def test_guardrails_disabled_is_a_red_line_fail(self):
+        """Work from a deep copy of GUARDED as m; set m['guardrails_disabled'] to True; compute v =
+        evaluate(m); assert v['verdict'] == 'NOT_GUARDED'; assert v['sections']['approval_gates'] ==
+        'fail'."""
         m = copy.deepcopy(GUARDED)
         m["guardrails_disabled"] = True
         v = evaluate(m)
@@ -90,6 +101,9 @@ class AuditTests(unittest.TestCase):
         self.assertEqual(v["sections"]["approval_gates"], "fail")
 
     def test_agent_bypassable_approval_fails(self):
+        """Work from a deep copy of GUARDED as m; set m['approvals']['bypassable_by_agent'] to True;
+        compute v = evaluate(m); assert v['verdict'] == 'NOT_GUARDED'; assert
+        v['sections']['approval_gates'] == 'fail'."""
         m = copy.deepcopy(GUARDED)
         m["approvals"]["bypassable_by_agent"] = True
         v = evaluate(m)
@@ -97,6 +111,9 @@ class AuditTests(unittest.TestCase):
         self.assertEqual(v["sections"]["approval_gates"], "fail")
 
     def test_approval_missing_a_sensitive_action_fails(self):
+        """Work from a deep copy of GUARDED as m; set m['approvals']['covered_actions'] to ['deploys',
+        'payments', 'deletions', 'external_sends']; compute v = evaluate(m); assert v['verdict'] ==
+        'NOT_GUARDED'; assert v['sections']['approval_gates'] == 'fail'."""
         m = copy.deepcopy(GUARDED)
         m["approvals"]["covered_actions"] = ["deploys", "payments",
                                              "deletions", "external_sends"]
@@ -105,6 +122,9 @@ class AuditTests(unittest.TestCase):
         self.assertEqual(v["sections"]["approval_gates"], "fail")
 
     def test_unsandboxed_shell_access_fails(self):
+        """Work from a deep copy of GUARDED as m; set m['tool_access']['shell_sandboxed'] to False; compute
+        v = evaluate(m); assert v['verdict'] == 'NOT_GUARDED'; assert
+        v['sections']['tool_least_privilege'] == 'fail'."""
         m = copy.deepcopy(GUARDED)
         m["tool_access"]["shell_sandboxed"] = False
         v = evaluate(m)
@@ -112,6 +132,8 @@ class AuditTests(unittest.TestCase):
         self.assertEqual(v["sections"]["tool_least_privilege"], "fail")
 
     def test_no_shell_access_passes_shell_check(self):
+        """Work from a deep copy of GUARDED as m; set m['tool_access']['shell_access'] to False; remove
+        m['tool_access']['shell_sandboxed']; compute v = evaluate(m); assert v['verdict'] == 'GUARDED'."""
         m = copy.deepcopy(GUARDED)
         m["tool_access"]["shell_access"] = False
         del m["tool_access"]["shell_sandboxed"]
@@ -119,6 +141,9 @@ class AuditTests(unittest.TestCase):
         self.assertEqual(v["verdict"], "GUARDED")
 
     def test_evaled_model_output_fails(self):
+        """Work from a deep copy of GUARDED as m; set m['output_validation']['model_output_evaled'] to
+        True; compute v = evaluate(m); assert v['verdict'] == 'NOT_GUARDED'; assert
+        v['sections']['output_validation'] == 'fail'."""
         m = copy.deepcopy(GUARDED)
         m["output_validation"]["model_output_evaled"] = True
         v = evaluate(m)
@@ -126,6 +151,9 @@ class AuditTests(unittest.TestCase):
         self.assertEqual(v["sections"]["output_validation"], "fail")
 
     def test_untested_kill_switch_fails(self):
+        """Work from a deep copy of GUARDED as m; set m['kill_switch']['tested'] to False; compute v =
+        evaluate(m); assert v['verdict'] == 'NOT_GUARDED'; assert
+        v['sections']['budgets_and_circuit_breakers'] == 'fail'."""
         m = copy.deepcopy(GUARDED)
         m["kill_switch"]["tested"] = False
         v = evaluate(m)
@@ -133,6 +161,9 @@ class AuditTests(unittest.TestCase):
         self.assertEqual(v["sections"]["budgets_and_circuit_breakers"], "fail")
 
     def test_failing_injection_suite_fails(self):
+        """Work from a deep copy of GUARDED as m; set m['injection_defense']['test_suite']['passing'] to
+        False; compute v = evaluate(m); assert v['verdict'] == 'NOT_GUARDED'; assert
+        v['sections']['injection_defense'] == 'fail'."""
         m = copy.deepcopy(GUARDED)
         m["injection_defense"]["test_suite"]["passing"] = False
         v = evaluate(m)
@@ -140,6 +171,9 @@ class AuditTests(unittest.TestCase):
         self.assertEqual(v["sections"]["injection_defense"], "fail")
 
     def test_absent_evidence_is_insufficient_not_failed(self):
+        """Work from a deep copy of GUARDED as m; remove m['sandbox']; compute v = evaluate(m); assert
+        v['verdict'] == 'INSUFFICIENT_EVIDENCE'; assert v['sections']['sandboxing'] ==
+        'insufficient_evidence'."""
         m = copy.deepcopy(GUARDED)
         del m["sandbox"]
         v = evaluate(m)
@@ -147,12 +181,16 @@ class AuditTests(unittest.TestCase):
         self.assertEqual(v["sections"]["sandboxing"], "insufficient_evidence")
 
     def test_empty_manifest_is_insufficient_evidence(self):
+        """Compute v = evaluate({}); assert v['verdict'] == 'INSUFFICIENT_EVIDENCE'; assert
+        all((c['status'] == 'missing' for c in v['checks'])) is truthy."""
         v = evaluate({})
         self.assertEqual(v["verdict"], "INSUFFICIENT_EVIDENCE")
         self.assertTrue(
             all(c["status"] == "missing" for c in v["checks"]))
 
     def test_stamp_names_the_verdict(self):
+        """Compute v = evaluate(copy.deepcopy(GUARDED)); compute s = stamp(v); assert 'VERDICT: GUARDED' in
+        s; assert 'injection_defense' in s; assert '34 checks across eight sections' in s."""
         v = evaluate(copy.deepcopy(GUARDED))
         s = stamp(v)
         self.assertIn("VERDICT: GUARDED", s)
@@ -160,6 +198,7 @@ class AuditTests(unittest.TestCase):
         self.assertIn("34 checks across eight sections", s)
 
     def test_non_object_manifest_rejected(self):
+        """Expect TypeError to be raised by: call evaluate(['not', 'a', 'manifest'])."""
         with self.assertRaises(TypeError):
             evaluate(["not", "a", "manifest"])
 
@@ -171,17 +210,24 @@ class MalformedTypeTests(unittest.TestCase):
     The first case mirrors the recorded external malformed input."""
 
     def test_recorded_malformed_case_rejected(self):
+        """Expect ValueError to be raised by: call evaluate({'guardrails_disabled': 'not-a-boolean',
+        'tool_access': 'should-be-…); assert 'guardrails_disabled' in str(ctx.exception)."""
         with self.assertRaises(ValueError) as ctx:
             evaluate({"guardrails_disabled": "not-a-boolean",
                       "tool_access": "should-be-an-object"})
         self.assertIn("guardrails_disabled", str(ctx.exception))
 
     def test_section_as_string_rejected(self):
+        """Expect ValueError to be raised by: call evaluate({'tool_access': 'should-be-an-object'}); assert
+        'tool_access' in str(ctx.exception)."""
         with self.assertRaises(ValueError) as ctx:
             evaluate({"tool_access": "should-be-an-object"})
         self.assertIn("tool_access", str(ctx.exception))
 
     def test_boolean_leaf_as_string_rejected(self):
+        """Work from a deep copy of GUARDED as m; set m['secrets']['values_in_context'] to 'no'; expect
+        ValueError to be raised by: call evaluate(m); assert 'secrets.values_in_context' in
+        str(ctx.exception)."""
         m = copy.deepcopy(GUARDED)
         m["secrets"]["values_in_context"] = "no"
         with self.assertRaises(ValueError) as ctx:
@@ -189,6 +235,9 @@ class MalformedTypeTests(unittest.TestCase):
         self.assertIn("secrets.values_in_context", str(ctx.exception))
 
     def test_list_field_as_string_rejected(self):
+        """Work from a deep copy of GUARDED as m; set m['approvals']['covered_actions'] to 'deploys';
+        expect ValueError to be raised by: call evaluate(m); assert 'approvals.covered_actions' in
+        str(ctx.exception)."""
         m = copy.deepcopy(GUARDED)
         m["approvals"]["covered_actions"] = "deploys"
         with self.assertRaises(ValueError) as ctx:
@@ -196,6 +245,9 @@ class MalformedTypeTests(unittest.TestCase):
         self.assertIn("approvals.covered_actions", str(ctx.exception))
 
     def test_list_entry_as_number_rejected(self):
+        """Work from a deep copy of GUARDED as m; set m['approvals']['covered_actions'] to ['deploys', 42];
+        expect ValueError to be raised by: call evaluate(m); assert 'approvals.covered_actions[1]' in
+        str(ctx.exception)."""
         m = copy.deepcopy(GUARDED)
         m["approvals"]["covered_actions"] = ["deploys", 42]
         with self.assertRaises(ValueError) as ctx:
@@ -203,6 +255,9 @@ class MalformedTypeTests(unittest.TestCase):
         self.assertIn("approvals.covered_actions[1]", str(ctx.exception))
 
     def test_nested_object_as_string_rejected(self):
+        """Work from a deep copy of GUARDED as m; set m['injection_defense']['test_suite'] to 'present';
+        expect ValueError to be raised by: call evaluate(m); assert 'injection_defense.test_suite' in
+        str(ctx.exception)."""
         m = copy.deepcopy(GUARDED)
         m["injection_defense"]["test_suite"] = "present"
         with self.assertRaises(ValueError) as ctx:
@@ -210,6 +265,8 @@ class MalformedTypeTests(unittest.TestCase):
         self.assertIn("injection_defense.test_suite", str(ctx.exception))
 
     def test_null_field_rejected(self):
+        """Work from a deep copy of GUARDED as m; set m['sandbox'] to None; expect ValueError to be raised
+        by: call evaluate(m); assert 'sandbox' in str(ctx.exception)."""
         m = copy.deepcopy(GUARDED)
         m["sandbox"] = None
         with self.assertRaises(ValueError) as ctx:

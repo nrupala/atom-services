@@ -7,6 +7,8 @@ import { fileURLToPath } from "node:url";
 import { evaluate, stamp } from "../src/atoms/cicd-pipeline-design.js";
 import { FieldTypeError } from "../src/atoms/validate.js";
 
+/** Build CI/CD stage fixture rows pairing each stage name with its duration in minutes (test fixture
+ * builder). */
 function stages(
   minutes: number[] = [2, 3, 10, 5, 2, 1],
   names: string[] = ["lint", "typecheck", "test", "build",

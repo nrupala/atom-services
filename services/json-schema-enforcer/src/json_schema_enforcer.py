@@ -56,6 +56,8 @@ MAX_REF_DEPTH = 50
 
 
 def _type_name(value):
+    """Return the JSON Schema type name for a Python value: "boolean", "integer" (including whole-valued
+    floats), "number", "string", "array", "object", or "null"."""
     if isinstance(value, bool):
         return "boolean"
     if isinstance(value, int):
@@ -72,10 +74,13 @@ def _type_name(value):
 
 
 def _is_number(value):
+    """Return True when the value is an int or float but not a bool."""
     return not isinstance(value, bool) and isinstance(value, (int, float))
 
 
 def _type_matches(value, expected):
+    """Return True when the value's JSON type matches the expected schema type, with "number" accepting
+    both integer and number values."""
     actual = _type_name(value)
     if expected == "number":
         return actual in ("integer", "number")
@@ -83,6 +88,9 @@ def _type_matches(value, expected):
 
 
 def _json_equal(a, b):
+    """Return True when two JSON values are deeply equal under JSON semantics: booleans never equal
+    numbers, ints and floats compare by value across the two types, and dicts and lists compare key-wise
+    and element-wise."""
     if isinstance(a, bool) != isinstance(b, bool):
         return False
     if _is_number(a) and _is_number(b):
@@ -103,6 +111,8 @@ def _json_equal(a, b):
 
 
 def _brief(value):
+    """Return a short printable form of a value for violation messages: its sorted-keys JSON rendering
+    (repr when the value is not JSON-serialisable), truncated to 60 characters."""
     try:
         s = json.dumps(value, sort_keys=True)
     except (TypeError, ValueError):
@@ -111,23 +121,31 @@ def _brief(value):
 
 
 def _escape(segment):
+    """Escape one JSON Pointer segment: each ~ becomes ~0 and each / becomes ~1."""
     return segment.replace("~", "~0").replace("/", "~1")
 
 
 class _Ctx:
     def __init__(self, root_schema):
+        """Initialise the validation context with the root schema, an empty violations list, a zero check
+        counter and an empty unsupported-keyword set."""
         self.root = root_schema
         self.violations = []
         self.checks = 0
         self.unsupported = set()
 
     def fail(self, path, rule, expected, found):
+        """Record one schema violation on the context: the JSON Pointer path, the rule keyword, what was
+        expected and what was found."""
         self.violations.append(
             {"path": path, "rule": rule, "expected": expected, "found": found}
         )
 
 
 def _resolve_ref(ref, ctx):
+    """Resolve a local JSON Pointer ref against the context root: "#" returns the root and "#/a/b" walks
+    the unescaped segments through dicts; returns the target schema dict, or None when the ref is not
+    local or does not resolve to an object."""
     if ref == "#":
         return ctx.root
     if not ref.startswith("#/"):
@@ -142,6 +160,12 @@ def _resolve_ref(ref, ctx):
 
 
 def _validate(value, schema, path, ctx, depth):
+    """Validate a value against a schema object, applying each keyword in KEYWORD_ORDER and recording
+    violations on the context: resolves local $refs bounded by MAX_REF_DEPTH; checks type, enum, const,
+    the allOf/anyOf/oneOf/not combinators, required, properties, additionalProperties in boolean form,
+    items, array and string length bounds, pattern, and the numeric bounds including multipleOf.
+    Keywords outside the supported set, and unsupported keyword forms, are collected into
+    ctx.unsupported instead of being enforced."""
     for key in schema:
         if key not in SUPPORTED and key not in ANNOTATIONS:
             ctx.unsupported.add(key)
@@ -386,6 +410,9 @@ def stamp(result):
 
 
 def main(argv):
+    """CLI entry point: load the payload JSON file named in argv, print the validation result as JSON
+    followed by the stamp line, and return 0 when the payload is valid (1 otherwise, 2 on a usage
+    error)."""
     if len(argv) != 2:
         print("usage: json_schema_enforcer.py <payload.json>",
               file=sys.stderr)

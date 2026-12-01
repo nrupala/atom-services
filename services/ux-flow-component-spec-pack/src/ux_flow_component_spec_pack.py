@@ -198,6 +198,9 @@ MANIFEST_SPEC = {
 
 
 def _validate_value(value, spec, path):
+    """Validate one manifest value against its spec: "any" accepts every value; "string", "boolean" and
+    "number" check the JSON type; a list spec recurses per element and a dict spec recurses into fields.
+    Raises TypeError naming the dotted path on a type mismatch, and AssertionError on an unknown spec."""
     if spec == "any":
         return
     if spec == "string":
@@ -227,6 +230,8 @@ def _validate_value(value, spec, path):
 
 
 def _validate_fields(obj, spec, prefix):
+    """Validate every field of obj that is present against the spec dict, building dotted paths from
+    prefix; absent fields are skipped, since absence is missing evidence rather than a type error."""
     for field, field_spec in spec.items():
         if field not in obj:
             continue
@@ -236,10 +241,14 @@ def _validate_fields(obj, spec, prefix):
 
 
 def _validate_manifest(manifest):
+    """Validate the manifest's declared fields against MANIFEST_SPEC, raising ValueError on the first field
+    whose type does not match its spec."""
     _validate_fields(manifest, MANIFEST_SPEC, "")
 
 
 def _get(manifest, *path):
+    """Walk the manifest along the given key path, returning (value, True) when every key is found, or
+    (None, False) as soon as a key is absent or a non-dict value is met."""
     cur = manifest
     for key in path:
         if not isinstance(cur, dict) or key not in cur:
@@ -249,6 +258,8 @@ def _get(manifest, *path):
 
 
 def _check(results, section, name, value, present, ok, evidence):
+    """Append one check record to results: the status is "missing" when the field is absent, otherwise
+    "pass" or "fail" according to ok; the record carries the section, check name and evidence text."""
     if not present:
         status = "missing"
     else:
@@ -260,17 +271,23 @@ def _check(results, section, name, value, present, ok, evidence):
 
 
 def _bool_check(results, section, name, manifest, path, evidence):
+    """Record a check for the boolean manifest field at the given path: it passes only when the field is
+    present and exactly True, fails when present and not True, and is missing when absent."""
     value, present = _get(manifest, *path)
     _check(results, section, name, value, present, value is True, evidence)
 
 
 def _false_check(results, section, name, manifest, path, evidence):
+    """Record a check for the boolean manifest field at the given path: it passes only when the field is
+    present and exactly False, fails when present and not False, and is missing when absent."""
     value, present = _get(manifest, *path)
     _check(results, section, name, value, present, value is False,
            evidence)
 
 
 def _fmt6(value):
+    """Format a number rounded to exactly 6 decimal places (half-up at the seventh digit) as a string; None
+    stays None."""
     if value is None:
         return None
     rounded = math.floor(value * 1000000 + 0.5) / 1000000
@@ -278,20 +295,24 @@ def _fmt6(value):
 
 
 def _has(entry, field):
+    """Return True when the entry is a dict holding the given field."""
     return isinstance(entry, dict) and field in entry
 
 
 def _nonempty_str(value):
+    """Return True when the value is a string with at least one character."""
     return isinstance(value, str) and len(value) > 0
 
 
 def _row_name(entry, field):
+    """Return the entry's value for the given field when it is a string, otherwise "unnamed"."""
     if isinstance(entry, dict) and isinstance(entry.get(field), str):
         return entry[field]
     return "unnamed"
 
 
 def _duplicates(rows, field):
+    """Return the values of the given field that occur more than once among the rows, each reported once."""
     seen = []
     dups = []
     for c in rows:
@@ -304,6 +325,8 @@ def _duplicates(rows, field):
 
 
 def _ids(rows, field):
+    """Return the rows' values for the given field, keeping only dict rows whose value for the field is a
+    string."""
     return [c[field] for c in rows
             if isinstance(c, dict) and isinstance(c.get(field), str)]
 
@@ -355,6 +378,8 @@ def evaluate(manifest):
         if steps_is_list else None)
 
     def _next_resolves(c):
+        """Return True when the component declares next_step_ids as a list whose every id is a known step
+        id."""
         return (_has(c, "next_step_ids")
                 and isinstance(c.get("next_step_ids"), list)
                 and all(n in step_ids for n in c.get("next_step_ids")))
@@ -377,9 +402,12 @@ def evaluate(manifest):
         if comps_is_list else None)
 
     def _is_interactive(c):
+        """Return True when the component is a dict declaring interactive as True."""
         return isinstance(c, dict) and c.get("interactive") is True
 
     def _states_complete(c):
+        """Return True when the component declares states_declared as a list covering every state in
+        REQUIRED_INTERACTIVE_STATES."""
         return (_has(c, "states_declared")
                 and isinstance(c.get("states_declared"), list)
                 and all(s in c.get("states_declared")
@@ -397,12 +425,15 @@ def evaluate(manifest):
         if comps_is_list else None)
 
     def _is_data(c):
+        """Return True when the component is a dict declaring is_data_surface as True."""
         return isinstance(c, dict) and c.get("is_data_surface") is True
 
     data_rows = [c for c in screen_rows if _is_data(c)]
     data_count = len(data_rows) if screens_is_list else None
 
     def _without(field):
+        """Return the screen ids of the captured data rows that declare the given field but do not set it
+        to True."""
         return [_row_name(c, "screen_id") for c in data_rows
                 if _has(c, field) and c.get(field) is not True]
 
@@ -589,6 +620,9 @@ def evaluate(manifest):
            "screens: no declared screen_id is owned by more than one row")
 
     def _data_check(name, field, evidence):
+        """Record a data-surface check over the screen rows: present when every screen declares
+        is_data_surface and every data surface declares the field; it passes when every data surface
+        sets the field to True."""
         present = screens_is_list and all(
             _has(c, "is_data_surface")
             and ((not _is_data(c)) or _has(c, field))
@@ -804,6 +838,9 @@ def stamp(verdict):
 
 
 def main(argv):
+    """CLI entry point: load the manifest JSON file named in argv, print the result as JSON followed by the
+    stamp line, and return 0 only when the result carries this service's passing verdict or status (1
+    otherwise, 2 on a usage error)."""
     if len(argv) != 2:
         print("usage: ux_flow_component_spec_pack.py <manifest.json>",
               file=sys.stderr)

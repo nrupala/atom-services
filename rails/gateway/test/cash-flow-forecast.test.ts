@@ -7,6 +7,8 @@ import { fileURLToPath } from "node:url";
 import { evaluate, stamp } from "../src/atoms/cash-flow-forecast.js";
 import { FieldTypeError } from "../src/atoms/validate.js";
 
+/** Build weekly cash-flow fixture rows: each week adds the net to the running balance and records fixed
+ * inflows with outflows set so the net holds (test fixture builder). */
 function weeks(count = 13, net = 5000, opening = 100000) {
   const out: Record<string, unknown>[] = [];
   let balance = opening;
@@ -78,10 +80,13 @@ const COMPLETE: Record<string, unknown> = {
   commitments: { committed_against_unlanded_receivables: false },
 };
 
+/** Deep-copy a JSON-safe value via a JSON round-trip (test helper). */
 function clone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
 }
 
+/** Return the status of the named check in a verdict, or undefined when the check is absent (test
+ * helper). */
 function checkStatus(v: ReturnType<typeof evaluate>, name: string) {
   return v.checks.find((c) => c.check === name)?.status;
 }
@@ -406,6 +411,8 @@ test("test_non_object_manifest_rejected", () => {
 // field present with the wrong JSON type raises FieldTypeError
 // naming the field — never a verdict over garbage.
 
+/** Build an assert.throws validator that accepts only a FieldTypeError whose field equals the given
+ * field name (test helper). */
 function fieldError(field: string) {
   return (err: unknown) =>
     err instanceof FieldTypeError && err.field === field;

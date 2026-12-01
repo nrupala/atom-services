@@ -25,10 +25,13 @@ const GRAPH: Record<string, unknown> = {
   ],
 };
 
+/** Deep-copy a JSON-safe value via a JSON round-trip (test helper). */
 function clone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
 }
 
+/** Build a structural-query manifest: a deep copy of the GRAPH fixture plus a query object carrying the
+ * given intent and keyword fields (test fixture builder). */
 function query(intent: string, kw: Record<string, unknown> = {}): Record<string, unknown> {
   return { graph: clone(GRAPH), query: { intent, ...kw } };
 }

@@ -48,14 +48,18 @@ export interface EnforcementResult {
   summary: string;
 }
 
+/** Type guard mirroring Python dict semantics: true when the value is a non-null, non-array object. */
 function isPyDict(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+/** Return the length of a string in Unicode code points, not UTF-16 code units. */
 function cpLen(s: string): number {
   return [...s].length;
 }
 
+/** Return the JSON Schema type name for a value: "boolean", "integer" or "number", "string", "array",
+ * "object", or "null". */
 function typeName(value: unknown): string {
   if (typeof value === "boolean") return "boolean";
   if (typeof value === "number") {
@@ -67,10 +71,13 @@ function typeName(value: unknown): string {
   return "null";
 }
 
+/** Type guard: true when the value is a JavaScript number. */
 function isNumber(value: unknown): value is number {
   return typeof value === "number";
 }
 
+/** Return true when the value's JSON type matches the expected schema type, with "number" accepting both
+ * integer and number values. */
 function typeMatches(value: unknown, expected: string): boolean {
   const actual = typeName(value);
   if (expected === "number") {
@@ -79,6 +86,8 @@ function typeMatches(value: unknown, expected: string): boolean {
   return actual === expected;
 }
 
+/** Deep equality under JSON semantics: booleans never equal non-booleans, numbers compare by value, and
+ * arrays and objects compare element-wise and key-wise. */
 function jsonEqual(a: unknown, b: unknown): boolean {
   if ((typeof a === "boolean") !== (typeof b === "boolean")) return false;
   if (isNumber(a) && isNumber(b)) return a === b;
@@ -106,6 +115,8 @@ function jsonEqual(a: unknown, b: unknown): boolean {
 }
 
 // Python json.dumps(value, sort_keys=True) with default separators.
+/** Serialise a value the way Python's json rendering appears in evidence text: sorted object keys, ", "
+ * and ": " separators, and the Python spellings for null and the booleans. */
 function pyJson(value: unknown): string {
   if (value === null || value === undefined) return "null";
   if (value === true) return "true";
@@ -124,11 +135,14 @@ function pyJson(value: unknown): string {
   return JSON.stringify(String(value));
 }
 
+/** Return a short printable form of a value for violation messages: its pyJson rendering, truncated to
+ * 60 code points. */
 function brief(value: unknown): string {
   const s = pyJson(value);
   return cpLen(s) <= 60 ? s : [...s].slice(0, 57).join("") + "...";
 }
 
+/** Escape one JSON Pointer segment: each ~ becomes ~0 and each / becomes ~1. */
 function escapeSegment(segment: string): string {
   return segment.replace(/~/g, "~0").replace(/\//g, "~1");
 }

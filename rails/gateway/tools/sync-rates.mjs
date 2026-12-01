@@ -26,6 +26,9 @@ const here = dirname(fileURLToPath(import.meta.url));
 const gatewayRoot = join(here, "..");
 const repoRoot = join(gatewayRoot, "..", "..");
 
+/** Parse the pricing block of a contract.yaml text: read the unit, rate and rate_status fields, convert
+ * the rate to a number (null for a null or ~ value), and throw when the block or a field is missing or
+ * the rate is not a finite, non-negative number. */
 function parsePricing(contractText, serviceName) {
   const lines = contractText.split("\n");
   const start = lines.findIndex((l) => /^pricing:\s*$/.test(l));

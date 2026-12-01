@@ -118,6 +118,9 @@ MANIFEST_SPEC = {
 
 
 def _validate_value(value, spec, path):
+    """Validate one manifest value against its spec: "any" accepts every value; "string", "boolean" and
+    "number" check the JSON type; a list spec recurses per element and a dict spec recurses into fields.
+    Raises ValueError naming the dotted path on a type mismatch."""
     if spec == "any":
         return
     if spec == "string":
@@ -141,6 +144,8 @@ def _validate_value(value, spec, path):
 
 
 def _validate_fields(obj, spec, prefix):
+    """Validate every field of obj that is present against the spec dict, building dotted paths from
+    prefix; absent fields are skipped, since absence is missing evidence rather than a type error."""
     for field, fspec in spec.items():
         if field not in obj:
             continue
@@ -149,10 +154,14 @@ def _validate_fields(obj, spec, prefix):
 
 
 def _validate_manifest(manifest):
+    """Validate the manifest's declared fields against MANIFEST_SPEC, raising ValueError on the first field
+    whose type does not match its spec."""
     _validate_fields(manifest, MANIFEST_SPEC, "")
 
 
 def _is_num(value):
+    """Return True when the value is a finite int or float, excluding bools and non-finite values such as
+    NaN and the infinities."""
     return isinstance(value, (int, float)) \
         and not isinstance(value, bool) and math.isfinite(value)
 
@@ -172,6 +181,8 @@ def _fmt(x):
 
 
 def _get(manifest, *path):
+    """Walk the manifest along the given key path, returning (value, True) when every key is found, or
+    (None, False) as soon as a key is absent or a non-dict value is met."""
     cur = manifest
     for key in path:
         if not isinstance(cur, dict) or key not in cur:
@@ -181,6 +192,7 @@ def _get(manifest, *path):
 
 
 def _str_or_none(value):
+    """Return the value when it is a string, otherwise None."""
     return value if isinstance(value, str) else None
 
 
@@ -199,6 +211,7 @@ def _valid_series(raw):
 
 
 def _mean(values):
+    """Return the arithmetic mean of the values: their sum divided by their count."""
     total = 0.0
     for v in values:
         total += v
@@ -206,6 +219,7 @@ def _mean(values):
 
 
 def _sum_sq_dev(values, mean):
+    """Return the sum of the squared deviations of the values from the given mean."""
     total = 0.0
     for v in values:
         d = v - mean
@@ -214,6 +228,8 @@ def _sum_sq_dev(values, mean):
 
 
 def _cross_dev(a, mean_a, b, mean_b):
+    """Return the sum over paired positions of the product of the two series' deviations from their own
+    means, the cross-deviation behind covariance and correlation."""
     total = 0.0
     for i in range(len(a)):
         total += (a[i] - mean_a) * (b[i] - mean_b)
@@ -813,6 +829,9 @@ def evaluate(manifest):
                     f"aligned to the {n} portfolio periods excluded")
 
             def _pairs(series, start):
+                """Build every unordered pair of series, sliced from the given start offset, with its
+                Pearson correlation formatted for output; also report whether any pair's correlation was
+                undefined."""
                 out = []
                 any_undefined = False
                 for i in range(len(series)):
@@ -1023,6 +1042,9 @@ def stamp(verdict):
 
 
 def main(argv):
+    """CLI entry point: load the manifest JSON file named in argv, print the result as JSON followed by the
+    stamp line, and return 0 only when the result carries this service's passing verdict or status (1
+    otherwise, 2 on a usage error)."""
     if len(argv) != 2:
         print("usage: portfolio_risk_analytics_report.py "
               "<manifest.json>", file=sys.stderr)

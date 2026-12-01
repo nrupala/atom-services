@@ -132,6 +132,9 @@ MANIFEST_SPEC = {
 
 
 def _validate_value(value, spec, path):
+    """Validate one manifest value against its MANIFEST_SPEC entry: a type name ("string", "boolean" or
+    "number"), a one-element list spec applied to each element, or a nested field-spec dict applied via
+    _validate_fields. Raises ValueError naming the dotted path when the value's type does not match."""
     if spec == "string":
         if not isinstance(value, str):
             raise ValueError(f"{path} must be a string")
@@ -153,6 +156,8 @@ def _validate_value(value, spec, path):
 
 
 def _validate_fields(obj, spec, prefix):
+    """Validate every field of obj that is present against the spec dict, building dotted paths from
+    prefix; absent fields are skipped, since absence is missing evidence rather than a type error."""
     for field, fspec in spec.items():
         if field not in obj:
             continue
@@ -161,10 +166,14 @@ def _validate_fields(obj, spec, prefix):
 
 
 def _validate_manifest(manifest):
+    """Validate the manifest's declared fields against MANIFEST_SPEC, raising ValueError on the first field
+    whose type does not match its spec."""
     _validate_fields(manifest, MANIFEST_SPEC, "")
 
 
 def _get(manifest, *path):
+    """Walk the manifest along the given key path, returning (value, True) when every key is found, or
+    (None, False) as soon as a key is absent or a non-dict value is met."""
     cur = manifest
     for key in path:
         if not isinstance(cur, dict) or key not in cur:
@@ -174,6 +183,8 @@ def _get(manifest, *path):
 
 
 def _check(results, section, name, present, ok, evidence):
+    """Append one check record to results: the status is "missing" when present is False, otherwise "pass"
+    or "fail" according to ok; the record carries the section, check name and evidence text."""
     if not present:
         status = "missing"
     else:
@@ -185,24 +196,32 @@ def _check(results, section, name, present, ok, evidence):
 
 
 def _is_int(value):
+    """Return True when the value is an int but not a bool."""
     return isinstance(value, int) and not isinstance(value, bool)
 
 
 def _norm(value):
+    """Normalise a value for comparison: the stripped, lower-cased string when the value is a string,
+    otherwise an empty string."""
     return value.strip().lower() if isinstance(value, str) else ""
 
 
 def _nonempty_str(value):
+    """Return True when the value is a string with at least one non-whitespace character."""
     return isinstance(value, str) and len(value.strip()) > 0
 
 
 def _endpoint_id(endpoint, index):
+    """Return the endpoint's id when it is a non-empty string, otherwise the positional fallback
+    "endpoint[<index>]"."""
     if isinstance(endpoint, dict) and _nonempty_str(endpoint.get("id")):
         return endpoint["id"]
     return f"endpoint[{index}]"
 
 
 def _domain_id(domain, index):
+    """Return the domain's name when it is a non-empty string, otherwise the positional fallback
+    "domain[<index>]"."""
     if isinstance(domain, dict) and _nonempty_str(domain.get("name")):
         return domain["name"]
     return f"domain[{index}]"
@@ -236,9 +255,11 @@ def evaluate(manifest):
     domain_list = domains if isinstance(domains, list) else []
 
     def _field(item, key):
+        """Return the item's value for the key when the item is a dict, otherwise None."""
         return item.get(key) if isinstance(item, dict) else None
 
     def _is_public(item):
+        """Return True when the item's public field is exactly True."""
         return _field(item, "public") is True
 
     # ---- Section 1: inventory (exposure inventory) ----
@@ -507,6 +528,9 @@ def stamp(verdict):
 
 
 def main(argv):
+    """CLI entry point: load the manifest JSON file named in argv, print the result as JSON followed by the
+    stamp line, and return 0 only when the result carries this service's passing verdict or status (1
+    otherwise, 2 on a usage error)."""
     if len(argv) != 2:
         print("usage: network_exposure_audit.py <manifest.json>",
               file=sys.stderr)

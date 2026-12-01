@@ -186,6 +186,8 @@ export interface AtomHandler {
 }
 
 export class InputError extends Error {
+  /** Create an InputError carrying the dotted field path that failed validation and the message; the
+   * error's name is set to "InputError". */
   constructor(public readonly field: string, message: string) {
     super(message);
     this.name = "InputError";

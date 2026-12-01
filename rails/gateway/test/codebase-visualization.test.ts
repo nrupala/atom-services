@@ -7,6 +7,8 @@ import { fileURLToPath } from "node:url";
 import { evaluate, stamp } from "../src/atoms/codebase-visualization.js";
 import { FieldTypeError } from "../src/atoms/validate.js";
 
+/** Return the three diagram fixture records used by the codebase-visualization tests (test fixture
+ * builder). */
 function diagrams() {
   return [
     { name: "dependency_graph", format: "mermaid",
@@ -75,10 +77,13 @@ const COMPLETE: Record<string, unknown> = {
   },
 };
 
+/** Deep-copy a JSON-safe value via a JSON round-trip (test helper). */
 function clone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
 }
 
+/** Return the status of the named check in a verdict, or undefined when the check is absent (test
+ * helper). */
 function checkStatus(v: ReturnType<typeof evaluate>, name: string) {
   return v.checks.find((c) => c.check === name)?.status;
 }
@@ -410,6 +415,8 @@ test("test_non_object_manifest_rejected", () => {
 // ---- F1 regression: malformed field types — the Python
 // MalformedTypeTests, ported.
 
+/** Build an assert.throws validator that accepts only a FieldTypeError whose field equals the given
+ * field name (test helper). */
 function fieldError(field: string) {
   return (err: unknown) =>
     err instanceof FieldTypeError && err.field === field;

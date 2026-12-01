@@ -56,6 +56,8 @@ const READY = {
   tests: { passing: true },
 };
 
+/** Return the test gateway environment: the test master secret, the test Resend key, Stripe test mode
+ * and the public base URL (test helper). */
 function env(): Env {
   return {
     ATOMS_MASTER_SECRET: MASTER,
@@ -65,18 +67,25 @@ function env(): Env {
   } as Env;
 }
 
+/** Return a MemoryStore with each of the seven SEVEN atoms disabled through its config flag (test
+ * helper). */
 function storeWithSevenDisabled(): MemoryStore {
   const store = new MemoryStore();
   for (const name of SEVEN) store.config.set(`atom_enabled:${name}`, "0");
   return store;
 }
 
+/** Issue a gateway key for the atom and email through the store and return the key string, asserting
+ * that issuance succeeded (test helper). */
 async function keyFor(store: MemoryStore, atom: string, email = "probe@example.com"): Promise<string> {
   const res = await issueKeyForAtom(store, MASTER, email, atom, NOW);
   assert.ok(res.ok);
   return res.key;
 }
 
+/** POST a JSON-RPC payload to the atom's /mcp/<atom> endpoint through the request handler, attaching the
+ * bearer key when one is given, and return the HTTP status and the parsed body (null when the response
+ * is not JSON) (test helper). */
 async function mcp(store: MemoryStore, atom: string, key: string | null, payload: unknown) {
   const res = await handleRequest(
     new Request(`${ORIGIN}/mcp/${atom}`, {
