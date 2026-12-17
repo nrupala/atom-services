@@ -85,6 +85,14 @@ test("skill: GET /SKILL.md serves the repo file verbatim", async () => {
   }
 });
 
+test("disclaimer: the atoms disclaimer is present verbatim on the catalogue and in SKILL.md", async () => {
+  const DISCLAIMER =
+    "Conduit atoms are software tools. Their outputs are provided for informational and educational purposes only and are not professional advice - including financial, legal, medical, engineering, or safety advice. Estimates and scores are approximations, not guarantees. Verify any output before relying on it or acting on it. Regulated and safety-critical uses require a qualified professional.";
+  const html = await catalogueHtml(ORIGIN, new MemoryStore());
+  assert.ok(html.includes(DISCLAIMER), "catalogue page carries the disclaimer verbatim");
+  assert.ok(SKILL_MD.includes(DISCLAIMER), "SKILL.md carries the disclaimer verbatim");
+});
+
 // ---- (2) the feed ------------------------------------------------------------
 
 test("feed: live rows carry does_not_cover + measured_trace; disabled rows carry neither", async () => {
