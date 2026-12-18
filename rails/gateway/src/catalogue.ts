@@ -196,7 +196,7 @@ export async function catalogueHtml(baseUrl: string, store: Store): Promise<stri
 <body>
 <h1>Conduit Atoms</h1>
 <p>Deterministic product atoms, served per API call. One gateway key works across atoms — each atom is metered at its own posted rate. Sign up with your email, issue a key for an atom, and call it over the API or MCP. Machine-readable twin of this page: <a href="/api.json">/api.json</a>. Agents: the fleet onboarding file is <a href="/SKILL.md">/SKILL.md</a> — discovery, the key flow, verdict reading and error shapes. Every row below states what the atom does not cover and the measured trace of what was actually run against it, including the legs not run.</p>
-<p>Conduit atoms are software tools. Their outputs are provided for informational and educational purposes only and are not professional advice - including financial, legal, medical, engineering, or safety advice. Estimates and scores are approximations, not guarantees. Verify any output before relying on it or acting on it. Regulated and safety-critical uses require a qualified professional.</p>
+<p>Conduit atoms are software tools. Their outputs are provided for informational and educational purposes only and are not professional advice — including financial, legal, medical, engineering, or safety advice. Estimates and scores are approximations, not guarantees. Verify any output before relying on it or acting on it. Regulated and safety-critical uses require a qualified professional.</p>
 <p>
   <input id="q" type="search" placeholder="Search atoms…" size="32">
   <select id="cat"><option value="">All categories</option>${categories.map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join("")}</select>

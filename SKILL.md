@@ -21,7 +21,7 @@ result). Same input in, byte-identical artifact out.
 
 ## Disclaimer
 
-Conduit atoms are software tools. Their outputs are provided for informational and educational purposes only and are not professional advice - including financial, legal, medical, engineering, or safety advice. Estimates and scores are approximations, not guarantees. Verify any output before relying on it or acting on it. Regulated and safety-critical uses require a qualified professional.
+Conduit atoms are software tools. Their outputs are provided for informational and educational purposes only and are not professional advice — including financial, legal, medical, engineering, or safety advice. Estimates and scores are approximations, not guarantees. Verify any output before relying on it or acting on it. Regulated and safety-critical uses require a qualified professional.
 
 ## When to reach for an atom instead of judging it yourself
 
